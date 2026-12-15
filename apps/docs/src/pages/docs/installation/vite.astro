@@ -112,9 +112,9 @@ cd my-app</code></pre>
             
             <div class="step-callout">
               <strong style="color: #f59e0b; display: block; margin-bottom: 0.25rem;">⚠️ Important: Remove Vite's Default Root Centering</strong>
-              Default Vite templates include a <code>#root &#123; max-width: 1280px; margin: 0 auto; padding: 2rem; text-align: center; &#125;</code> rule inside <code>src/App.css</code>. This forces all text to be centered and adds 32px of unwanted padding.
+              Default Vite templates include a <code>#root &#123; max-width: 1280px; margin: 0 auto; padding: 2rem; text-align: center; &#125;</code> rule inside <code>src/index.css</code> (or <code>src/App.css</code>). This forces all text to be centered and adds 32px of unwanted padding.
               <br /><br />
-              <strong>Delete the contents of <code>src/App.css</code> or remove the file.</strong>
+              <strong>Clear <code>src/index.css</code> and remove <code>src/App.css</code> before importing NNUI-KIT.</strong>
             </div>
 
             <p class="step-desc">
@@ -130,8 +130,8 @@ cd my-app</code></pre>
 import ReactDOM from 'react-dom/client'
 import App from './App.tsx'
 
-// 1. Import NNUI design tokens (CSS variables & cascade layers)
-import 'nnuikit/tokens/theme.css'
+// 1. Import NNUI master stylesheet (design tokens + all component styles)
+import 'nnuikit/css'
 
 // 2. Global app styling
 import './index.css'

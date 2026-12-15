@@ -15,16 +15,24 @@ import { BaseLightElement } from '../../utils/base-element.js';
  */
 export class UiSparkline extends BaseLightElement {
   static get observedAttributes() {
-    return ['data', 'color', 'stroke-width', 'fill', 'hoverable', 'height', 'width', 'smooth'];
+    return ['data', 'values', 'color', 'stroke-width', 'fill', 'hoverable', 'height', 'width', 'smooth'];
   }
 
   get data() {
-    const raw = this.getAttribute('data') || '';
+    const raw = this.getAttribute('data') || this.getAttribute('values') || '';
     if (!raw) return this._dataArray || [];
     try {
       if (raw.startsWith('[')) return JSON.parse(raw);
     } catch {}
     return raw.split(/[\s,]+/).map(v => parseFloat(v)).filter(v => !isNaN(v));
+  }
+
+  get values() {
+    return this.data;
+  }
+
+  set values(val) {
+    this.data = val;
   }
 
   set data(val) {

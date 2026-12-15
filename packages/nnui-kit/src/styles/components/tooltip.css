@@ -1,0 +1,39 @@
+@layer ui.components {
+/* Tooltip Component */
+  ui-tooltip,
+  nnui-tooltip,
+  [data-ui="tooltip"] {
+    display: inline-flex;
+    position: relative;
+
+    [data-part="content"] {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      background-color: var(--ui-bg-surface-elevated);
+      color: var(--ui-text-primary);
+      border: 1px solid var(--ui-border-default);
+      font-size: var(--ui-font-size-xs);
+      font-weight: 500;
+      padding: 0.35rem 0.65rem;
+      border-radius: var(--ui-radius-sm);
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity var(--ui-transition-fast), transform var(--ui-transition-fast), visibility var(--ui-transition-fast);
+      box-shadow: var(--ui-shadow-md);
+      z-index: 1000;
+    }
+
+    &:hover [data-part="content"],
+    &:focus-within [data-part="content"],
+    &[data-state="visible"] [data-part="content"],
+    [data-state="visible"]>[data-part="content"] {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0);
+    }
+  }
+}

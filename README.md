@@ -78,10 +78,10 @@ Or via CDN directly in static HTML (zero build step):
 
 ```html
 <!-- Design Tokens & Cascade Layers -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/nnui-kit@1.0.0/dist/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/nnuikit@1.0.8/dist/index.css" />
 
 <!-- Core JavaScript Module -->
-<script type="module" src="https://cdn.jsdelivr.net/npm/nnui-kit@1.0.0/dist/index.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/nnuikit@1.0.8/dist/index.js"></script>
 ```
 
 ---
@@ -103,7 +103,7 @@ npx nnuikit add data-grid stepper combobox toast
 
 ---
 
-## 3. Complete 40-Component Directory
+## 3. Complete 51-Component Directory
 
 ### Tier 0: Pure Semantic Primitives (12 Zero-JS Controls)
 Styled via `@layer ui.base` with instant first-paint performance and zero JavaScript overhead:

@@ -42,8 +42,12 @@ export class UiResizable extends BaseLightElement {
     this.setAttributeSafe('data-ui', 'resizable');
     this._syncOrientation();
 
-    this._panels = Array.from(this.querySelectorAll('[data-part="panel"]'));
-    this._handles = Array.from(this.querySelectorAll('[data-part="handle"], [role="separator"]'));
+    this._panels = Array.from(this.children).filter(
+      (el) => el.matches('[data-part="pane"], [data-part="panel"]')
+    );
+    this._handles = Array.from(this.children).filter(
+      (el) => el.matches('[data-part="handle"], [role="separator"]')
+    );
 
     this._initPanels();
     this._bindEvents();
@@ -89,7 +93,7 @@ export class UiResizable extends BaseLightElement {
     this._handles.forEach((handle, idx) => {
       handle.setAttribute('role', 'separator');
       handle.setAttribute('tabindex', this.disabled ? '-1' : '0');
-      handle.setAttribute('aria-orientation', this.orientation);
+      handle.setAttribute('aria-orientation', this.orientation === 'vertical' ? 'horizontal' : 'vertical');
       handle.setAttribute('aria-valuenow', Math.round(this._sizes[idx] || 50));
       handle.setAttribute('aria-valuemin', '10');
       handle.setAttribute('aria-valuemax', '90');

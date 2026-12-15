@@ -91,6 +91,27 @@ export class UiColorPicker extends BaseLightElement {
   }
 
   _setupStructure() {
+    if (!this.querySelector('[data-part="trigger"]') && !this.querySelector('[data-part="popover"]')) {
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.setAttribute('data-part', 'trigger');
+      trigger.innerHTML = `<span data-part="swatch" style="background:${this.value}"></span><span data-part="value-display">${this.value}</span>`;
+      const popover = document.createElement('div');
+      popover.setAttribute('data-part', 'popover');
+      popover.innerHTML = `
+        <div data-part="swatches">
+          ${['#6366f1', '#ec4899', '#10b981', '#f59e0b', '#3b82f6', '#ef4444', '#18181b'].map(
+            (c) => `<button type="button" data-part="preset" data-color="${c}" style="background:${c}" aria-label="${c}"></button>`
+          ).join('')}
+        </div>
+        <div data-part="input-row">
+          <input type="text" data-part="hex-input" value="${this.value}" aria-label="Hex color" />
+        </div>
+      `;
+      this.appendChild(trigger);
+      this.appendChild(popover);
+    }
+
     // Hidden input for form submissions
     if (this.name && !this.querySelector('input[type="hidden"]')) {
       const hiddenInput = document.createElement('input');
@@ -113,6 +134,7 @@ export class UiColorPicker extends BaseLightElement {
   _syncState() {
     const color = this.value;
     const swatch = this.querySelector('[data-part="swatch"]');
+    const valueDisplay = this.querySelector('[data-part="value-display"]');
     const input = this.querySelector('[data-part="hex-input"], [data-part="input"]');
     const popover = this.querySelector('[data-part="popover"]');
 
@@ -121,8 +143,13 @@ export class UiColorPicker extends BaseLightElement {
       swatch.setAttribute('aria-label', `Selected color: ${color}`);
     }
 
+    if (valueDisplay) {
+      valueDisplay.textContent = color;
+    }
+
     if (input && input !== document.activeElement) {
       input.value = color;
+      input.removeAttribute('aria-invalid');
     }
 
     if (this._hiddenInput) {
@@ -140,15 +167,17 @@ export class UiColorPicker extends BaseLightElement {
   }
 
   _bindEvents() {
+    const trigger = this.querySelector('[data-part="trigger"]');
     const swatch = this.querySelector('[data-part="swatch"]');
     const popover = this.querySelector('[data-part="popover"]');
     const input = this.querySelector('[data-part="hex-input"], [data-part="input"]');
     const eyedropperBtn = this.querySelector('[data-part="eyedropper-btn"]');
     const hueSlider = this.querySelector('[data-part="hue-slider"]');
 
-    // Toggle popover on swatch click
-    if (swatch) {
-      this.listen(swatch, 'click', (e) => {
+    // Toggle popover on trigger or swatch click
+    const toggleTarget = trigger || swatch;
+    if (toggleTarget) {
+      this.listen(toggleTarget, 'click', (e) => {
         if (this.disabled) return;
         e.preventDefault();
         this.toggle();
@@ -161,7 +190,10 @@ export class UiColorPicker extends BaseLightElement {
         let val = input.value.trim();
         if (!val.startsWith('#') && val.length === 6) val = `#${val}`;
         if (/^#[0-9A-Fa-f]{6}$/.test(val) || /^#[0-9A-Fa-f]{3}$/.test(val)) {
+          input.removeAttribute('aria-invalid');
           this.setValue(val);
+        } else if (val.length > 0) {
+          input.setAttribute('aria-invalid', 'true');
         }
       });
 
@@ -197,6 +229,20 @@ export class UiColorPicker extends BaseLightElement {
         const hue = hueSlider.value;
         const color = `hsl(${hue}, 80%, 50%)`;
         this.setValue(color);
+      });
+    }
+
+    // Preset swatch clicks
+    if (popover) {
+      this.listen(popover, 'click', (e) => {
+        const preset = e.target.closest('[data-part="preset"], [data-part="swatch-preset"]');
+        if (!preset || this.disabled) return;
+        const c = preset.getAttribute('data-color') || preset.getAttribute('data-value');
+        if (c) {
+          e.preventDefault();
+          this.setValue(c);
+          this.dispatch('change', { value: c });
+        }
       });
     }
 

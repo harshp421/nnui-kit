@@ -1,0 +1,64 @@
+@layer ui.components {
+/* =========================================================================
+     26. CONTEXT MENU
+     ========================================================================= */
+  ui-context-menu [data-part="area"],
+  nnui-context-menu [data-part="area"] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 1.5rem;
+    border: 1px dashed var(--ui-border-default, #27272a);
+    border-radius: var(--ui-radius-lg, 8px);
+    background: var(--ui-bg-surface, #121214);
+    color: var(--ui-text-muted, #a1a1aa);
+    user-select: none;
+  }
+
+ui-context-menu [data-part="menu"],
+  nnui-context-menu [data-part="menu"] {
+    position: fixed;
+    margin: 0;
+    inset: unset;
+    min-width: 180px;
+    background: var(--ui-bg-surface-elevated, #18181b);
+    border: 1px solid var(--ui-border-default, #27272a);
+    border-radius: var(--ui-radius-md, 6px);
+    padding: 0.35rem;
+    box-shadow: var(--ui-shadow-lg, 0 10px 25px -5px rgba(0, 0, 0, 0.5));
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    z-index: 1000;
+  }
+
+ui-context-menu [data-part="menu"][data-state="open"],
+  nnui-context-menu [data-part="menu"][data-state="open"] {
+    display: flex !important;
+    opacity: 1 !important;
+    pointer-events: auto;
+  }
+
+ui-context-menu [data-part="item"],
+  nnui-context-menu [data-part="item"] {
+    display: flex;
+    align-items: center;
+    padding: 0.4rem 0.65rem;
+    font-size: 0.85rem;
+    color: var(--ui-text-primary, #ffffff);
+    border-radius: var(--ui-radius-sm, 4px);
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    text-align: left;
+    outline: none;
+  }
+
+ui-context-menu [data-part="item"]:hover,
+  ui-context-menu [data-part="item"]:focus,
+  nnui-context-menu [data-part="item"]:hover,
+  nnui-context-menu [data-part="item"]:focus {
+    background: var(--ui-color-brand-600);
+    color: var(--ui-text-inverted, #ffffff);
+  }
+}

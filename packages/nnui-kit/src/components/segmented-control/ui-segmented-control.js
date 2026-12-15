@@ -86,7 +86,7 @@ export class UiSegmentedControl extends BaseLightElement {
   }
 
   _getSegments() {
-    return Array.from(this.querySelectorAll('[data-part="segment"], [role="radio"]'));
+    return Array.from(this.querySelectorAll('[data-part="segment"], [data-part="item"], [role="radio"]'));
   }
 
   _setupStructure() {

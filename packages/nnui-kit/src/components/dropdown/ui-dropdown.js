@@ -24,7 +24,13 @@ export class UiDropdown extends BaseLightElement {
   init() {
     this.setAttributeSafe(this, 'data-ui', 'dropdown');
     this._trigger = this.querySelector('[data-part="trigger"], button');
-    this._menu = this.querySelector('[data-part="menu"], [role="menu"], ul, ol, div');
+    const explicitMenu = this.querySelector('[data-part="menu"], [role="menu"]');
+    this._menu =
+      explicitMenu ||
+      Array.from(this.querySelectorAll('ul, ol, div')).find(
+        (el) => !this._trigger || !this._trigger.contains(el)
+      ) ||
+      null;
     this._activeIndex = -1;
 
     if (!this._trigger || !this._menu) return;

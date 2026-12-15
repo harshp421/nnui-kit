@@ -22,12 +22,13 @@
     line-height: 1.25rem;
     border-radius: var(--ui-radius-md);
     border: 1px solid transparent;
+    white-space: nowrap;
     cursor: pointer;
     user-select: none;
     text-decoration: none;
     transition: all var(--ui-transition-fast);
     background-color: var(--ui-color-brand-600);
-    color: var(--ui-text-inverted);
+    color: #ffffff;
     box-shadow: var(--ui-shadow-sm);
   }
 
@@ -260,9 +261,29 @@
   [data-ui="input-group"],
   .ui-input-group {
     position: relative;
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    width: 100%;
+    width: auto;
+  }
+
+  [data-ui="input-group"]>kbd,
+  [data-ui="input-group"]>.ui-kbd,
+  [data-ui="input-group"]>[data-ui="kbd"],
+  .ui-input-group>kbd,
+  .ui-input-group>.ui-kbd,
+  .ui-input-group>[data-ui="kbd"] {
+    position: absolute;
+    right: 0.45rem;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  [data-ui="input-group"]:has(> kbd, > .ui-kbd, > [data-ui="kbd"])>input,
+  [data-ui="input-group"]:has(> kbd, > .ui-kbd, > [data-ui="kbd"])>[data-ui="input"],
+  [data-ui="input-group"]:has(> kbd, > .ui-kbd, > [data-ui="kbd"]) [data-part="input-wrapper"] input {
+    padding-right: 2.75rem;
   }
 
   /* Leading / Search Icon */
@@ -294,10 +315,10 @@
   }
 
   /* Sibling fallback for padding when icon precedes input */
-  [data-part="input-icon-left"] ~ :is([data-ui="input"], .ui-input, input),
-  [data-part="icon-left"] ~ :is([data-ui="input"], .ui-input, input),
-  [data-ui="input-icon-left"] ~ :is([data-ui="input"], .ui-input, input),
-  .ui-input-icon-left ~ :is([data-ui="input"], .ui-input, input) {
+  [data-part="input-icon-left"]~ :is([data-ui="input"], .ui-input, input),
+  [data-part="icon-left"]~ :is([data-ui="input"], .ui-input, input),
+  [data-ui="input-icon-left"]~ :is([data-ui="input"], .ui-input, input),
+  .ui-input-icon-left~ :is([data-ui="input"], .ui-input, input) {
     padding-left: 2.375rem;
   }
 
@@ -391,6 +412,7 @@
     background: transparent;
     color: var(--ui-text-muted);
     border-radius: 9999px;
+    white-space: nowrap;
     cursor: pointer;
     font-size: 0.75rem;
     line-height: 1;
@@ -483,20 +505,28 @@
   [data-ui="checkbox"] {
     display: inline-flex;
     align-items: center;
+    width: fit-content;
+    max-width: 100%;
     gap: var(--ui-space-2);
+    white-space: nowrap;
     cursor: pointer;
     user-select: none;
     font-size: var(--ui-font-size-sm);
+    line-height: 1.4;
+    white-space: normal;
+    text-align: left;
     color: var(--ui-text-primary);
   }
 
   [data-ui="checkbox"] input[type="checkbox"] {
+    flex-shrink: 0;
     appearance: none;
     width: 1.15rem;
     height: 1.15rem;
     border-radius: var(--ui-radius-sm);
     background-color: var(--ui-bg-surface);
     border: 1px solid var(--ui-border-default);
+    white-space: nowrap;
     cursor: pointer;
     display: grid;
     place-content: center;
@@ -548,6 +578,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--ui-space-2);
+    white-space: nowrap;
     cursor: pointer;
     user-select: none;
     font-size: var(--ui-font-size-sm);
@@ -561,6 +592,7 @@
     border-radius: 50%;
     background-color: var(--ui-bg-surface);
     border: 1px solid var(--ui-border-default);
+    white-space: nowrap;
     cursor: pointer;
     display: grid;
     place-content: center;
@@ -604,6 +636,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--ui-space-3, 0.75rem);
+    white-space: nowrap;
     cursor: pointer;
     user-select: none;
     font-size: var(--ui-font-size-sm, 0.875rem);
@@ -622,6 +655,7 @@
     background-color: var(--ui-bg-subtle, #27272a);
     border: 1px solid var(--ui-border-default, #3f3f46);
     position: relative;
+    white-space: nowrap;
     cursor: pointer;
     outline: none;
     transition: background-color var(--ui-transition-fast, 150ms ease), border-color var(--ui-transition-fast, 150ms ease), box-shadow var(--ui-transition-fast, 150ms ease);
@@ -708,7 +742,7 @@
   .ui-badge--primary,
   .ui-badge--brand {
     background-color: var(--ui-color-brand-600);
-    color: var(--ui-text-inverted);
+    color: #ffffff;
     border-color: var(--ui-color-brand-600);
   }
 
@@ -1029,7 +1063,8 @@
     border: 1px solid var(--ui-border-subtle);
   }
 
-  [data-part="progress-bar"] {
+  [data-part="progress-bar"],
+  [data-ui="progress"] [data-part="indicator"] {
     height: 100%;
     background-color: var(--ui-color-brand-600);
     border-radius: var(--ui-radius-full);
@@ -1142,6 +1177,7 @@
     padding: 0.75rem 1rem;
     font-weight: 500;
     color: var(--ui-text-primary);
+    white-space: nowrap;
     cursor: pointer;
     user-select: none;
     list-style: none;

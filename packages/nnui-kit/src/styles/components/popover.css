@@ -1,0 +1,28 @@
+@layer ui.components {
+/* Popover default hidden/open state */
+  ui-popover,
+  nnui-popover {
+    position: relative;
+    display: inline-block;
+  }
+
+ui-popover [data-part="popover"],
+  nnui-popover [data-part="popover"] {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 1000;
+    background: var(--ui-bg-surface-elevated, var(--ui-bg-surface));
+    border: 1px solid var(--ui-border-default);
+    border-radius: var(--ui-radius-lg);
+    box-shadow: var(--ui-shadow-popover, var(--ui-shadow-lg));
+  }
+
+ui-popover [data-part="popover"][data-state="open"],
+  nnui-popover [data-part="popover"][data-state="open"],
+  ui-popover [data-part="popover"]:popover-open,
+  nnui-popover [data-part="popover"]:popover-open {
+    display: block;
+  }
+}

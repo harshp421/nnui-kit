@@ -1,0 +1,77 @@
+@layer ui.components {
+/* =========================================================================
+     Slider Component (<ui-slider>, <nnui-slider>)
+     ========================================================================= */
+  ui-slider,
+  nnui-slider,
+  [data-ui="slider"] {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 1.5rem;
+    cursor: pointer;
+    user-select: none;
+    touch-action: none;
+  }
+
+ui-slider [data-part="track"],
+  nnui-slider [data-part="track"],
+  [data-ui="slider"] [data-part="track"] {
+    position: relative;
+    width: 100%;
+    height: 0.5rem;
+    background-color: var(--ui-bg-subtle);
+    border: 1px solid var(--ui-border-default);
+    border-radius: var(--ui-radius-full);
+    overflow: hidden;
+  }
+
+ui-slider [data-part="range"],
+  nnui-slider [data-part="range"],
+  [data-ui="slider"] [data-part="range"] {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    background-color: var(--ui-color-brand-600);
+    border-radius: var(--ui-radius-full);
+  }
+
+ui-slider [data-part="thumb"],
+  nnui-slider [data-part="thumb"],
+  [data-ui="slider"] [data-part="thumb"] {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 50%;
+    background-color: var(--ui-bg-surface);
+    border: 2px solid var(--ui-color-brand-600);
+    box-shadow: var(--ui-shadow-sm);
+    outline: none;
+    transition: transform var(--ui-transition-fast), box-shadow var(--ui-transition-fast);
+  }
+
+ui-slider [data-part="thumb"]:hover,
+  nnui-slider [data-part="thumb"]:hover,
+  [data-ui="slider"] [data-part="thumb"]:hover {
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+
+ui-slider [data-part="thumb"]:focus-visible,
+  nnui-slider [data-part="thumb"]:focus-visible,
+  [data-ui="slider"] [data-part="thumb"]:focus-visible {
+    box-shadow: 0 0 0 3px var(--ui-focus-ring);
+    border-color: var(--ui-border-focus);
+  }
+
+ui-slider[disabled],
+  nnui-slider[disabled],
+  [data-ui="slider"][disabled] {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+}

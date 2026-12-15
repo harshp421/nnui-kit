@@ -1,0 +1,28 @@
+@layer ui.components {
+/* =========================================================================
+     Sparkline Component (<ui-sparkline>, <nnui-sparkline>)
+     ========================================================================= */
+  ui-sparkline,
+  nnui-sparkline,
+  [data-ui="sparkline"] {
+    position: relative;
+    display: inline-block;
+    width: 100%;
+    max-width: none;
+    height: 48px;
+    vertical-align: middle;
+    overflow: visible;
+  }
+
+ui-sparkline,
+  nnui-sparkline {
+    display: block;
+    width: 100%;
+  }
+
+ui-sparkline svg,
+  nnui-sparkline svg {
+    width: 100%;
+    display: block;
+  }
+}

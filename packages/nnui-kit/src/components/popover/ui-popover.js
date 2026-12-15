@@ -10,7 +10,7 @@ export class UiPopover extends BaseLightElement {
   init() {
     this.setAttributeSafe(this, 'data-ui', 'popover');
     this._trigger = this.querySelector('[data-part="trigger"]');
-    this._panel = this.querySelector('[data-part="popover-panel"], [data-part="content"], [popover]');
+    this._panel = this.querySelector('[data-part="popover-panel"], [data-part="popover"], [data-part="content"], [popover]');
 
     if (!this._trigger || !this._panel) return;
 

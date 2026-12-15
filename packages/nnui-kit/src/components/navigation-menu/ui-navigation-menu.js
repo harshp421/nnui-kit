@@ -85,10 +85,14 @@ export class UiNavigationMenu extends BaseLightElement {
       const content = item.querySelector('[data-part="content"]');
       if (!trigger || !content) return;
 
-      // Click toggle
+      // Click toggle (skip immediate close if hover just opened this item)
       this.listen(trigger, 'click', (e) => {
         if (this.disabled) return;
         e.preventDefault();
+        if (this._justOpenedByHover === item) {
+          this._justOpenedByHover = null;
+          return;
+        }
         const isOpen = trigger.getAttribute('aria-expanded') === 'true';
         if (isOpen) {
           this.closeItem(item);
@@ -102,7 +106,11 @@ export class UiNavigationMenu extends BaseLightElement {
         if (this.disabled) return;
         clearTimeout(this._hoverTimeout);
         this._hoverTimeout = setTimeout(() => {
+          this._justOpenedByHover = item;
           this.openItem(item);
+          setTimeout(() => {
+            if (this._justOpenedByHover === item) this._justOpenedByHover = null;
+          }, 350);
         }, this.delay);
       });
 

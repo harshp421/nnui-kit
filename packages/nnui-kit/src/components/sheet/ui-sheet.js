@@ -142,6 +142,20 @@ export class UiSheet extends BaseLightElement {
     }
   }
 
+  get open() {
+    return this._isOpen || this.hasAttribute('open');
+  }
+
+  set open(val) {
+    if (val) {
+      this.setAttributeSafe(this, 'open', '');
+      if (!this._isOpen && this._initialized) this.showModal();
+    } else {
+      this.removeAttributeSafe(this, 'open');
+      if (this._isOpen && !this._isClosing && this._initialized) this.close();
+    }
+  }
+
   get side() {
     return this.getAttribute('side') || 'right';
   }

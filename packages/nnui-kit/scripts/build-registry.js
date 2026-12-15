@@ -90,10 +90,42 @@ const registry = {
   components: {}
 };
 
+// Extract per-component CSS slices from base.css for Tier 0 pay-as-you-go
+function extractBaseSection(css, startMarker, endMarker) {
+  const startIdx = css.indexOf(startMarker);
+  if (startIdx === -1) return '';
+  const endIdx = endMarker ? css.indexOf(endMarker, startIdx + startMarker.length) : css.length;
+  const slice = css.slice(startIdx, endIdx === -1 ? css.length : endIdx).trim();
+  return `@layer ui.base {\n${slice}\n}\n`;
+}
+
+const TIER_0_CSS_MAP = {
+  button: extractBaseSection(baseCss, '/* -------------------------------------------------------------------------\n     1. BUTTONS', '/* -------------------------------------------------------------------------\n     2. INPUTS'),
+  input: extractBaseSection(baseCss, '/* -------------------------------------------------------------------------\n     2. INPUTS', '/* -------------------------------------------------------------------------\n     4. CHECKBOX')
+    + '\n' + extractBaseSection(baseCss, '/* -------------------------------------------------------------------------\n     19. FORM SYSTEM ENHANCEMENTS', '/* -------------------------------------------------------------------------\n     20. ACCESSIBILITY'),
+  checkbox: extractBaseSection(baseCss, '/* -------------------------------------------------------------------------\n     4. CHECKBOX', '/* -------------------------------------------------------------------------\n     5. SWITCH'),
+  switch: extractBaseSection(baseCss, '/* -------------------------------------------------------------------------\n     5. SWITCH', '/* -------------------------------------------------------------------------\n     6. BADGES'),
+  badge: extractBaseSection(baseCss, '/* -------------------------------------------------------------------------\n     6. BADGES', '/* -------------------------------------------------------------------------\n     7. CARDS'),
+  card: extractBaseSection(baseCss, '/* -------------------------------------------------------------------------\n     7. CARDS', '/* -------------------------------------------------------------------------\n     8. AVATAR'),
+  avatar: extractBaseSection(baseCss, '/* -------------------------------------------------------------------------\n     8. AVATAR', '/* -------------------------------------------------------------------------\n     9. SEPARATOR'),
+  separator: extractBaseSection(baseCss, '/* -------------------------------------------------------------------------\n     9. SEPARATOR', '/* -------------------------------------------------------------------------\n     10. SKELETON'),
+  skeleton: extractBaseSection(baseCss, '/* -------------------------------------------------------------------------\n     10. SKELETON', '/* -------------------------------------------------------------------------\n     11. ALERT'),
+  alert: extractBaseSection(baseCss, '/* -------------------------------------------------------------------------\n     11. ALERT', '/* -------------------------------------------------------------------------\n     12. PROGRESS'),
+  progress: extractBaseSection(baseCss, '/* -------------------------------------------------------------------------\n     12. PROGRESS', '/* -------------------------------------------------------------------------\n     13. TABLE'),
+  table: extractBaseSection(baseCss, '/* -------------------------------------------------------------------------\n     13. TABLE', '/* -------------------------------------------------------------------------\n     14. KBD'),
+  container: extractBaseSection(baseCss, '/* Container Primitive */', '/* Stack / Flex Primitive */'),
+  stack: extractBaseSection(baseCss, '/* Stack / Flex Primitive */', '/* Responsive Grid Primitive */'),
+  grid: extractBaseSection(baseCss, '/* Responsive Grid Primitive */', '/* -------------------------------------------------------------------------\n     17. FEEDBACK'),
+  spinner: extractBaseSection(baseCss, '/* Spinner Loader */', '/* Empty State Pattern */'),
+  empty: extractBaseSection(baseCss, '/* Empty State Pattern */', '/* -------------------------------------------------------------------------\n     18. TYPOGRAPHY'),
+};
+
 // Add Tier 2 Micro-Enhancers
 for (const comp of TIER_2_COMPONENTS) {
   const filePath = path.join(rootDir, comp.file);
   const code = fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf-8') : '';
+  const cssFilePath = path.join(rootDir, `src/styles/components/${comp.name}.css`);
+  const cssContent = fs.existsSync(cssFilePath) ? fs.readFileSync(cssFilePath, 'utf-8') : '';
 
   registry.components[comp.name] = {
     name: comp.name,
@@ -110,7 +142,8 @@ for (const comp of TIER_2_COMPONENTS) {
         content: code
       }
     ],
-    cssSnippet: `/* Styles for ${comp.title} included in components.css */`
+    cssContent,
+    cssSnippet: `/* Styles for ${comp.title} included in components/${comp.name}.css */`
   };
 }
 
@@ -156,7 +189,8 @@ for (const comp of TIER_0_COMPONENTS) {
         content: customSnippet || `<!-- NNUI-KIT ${comp.title} (${comp.desc}) -->\n<!-- Use standard semantic HTML with data-ui="${comp.name}" -->`,
       },
     ],
-    cssSnippet: `/* Styles for ${comp.title} in base.css */`,
+    cssContent: TIER_0_CSS_MAP[comp.name] || '',
+    cssSnippet: `/* Styles for ${comp.title} in ${comp.name}.css */`,
   };
 }
 

@@ -1,0 +1,21 @@
+import type { DefineComponent } from 'vue';
+
+export declare const Button: DefineComponent<{ variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'link'; size?: 'xs' | 'sm' | 'md' | 'lg' | 'icon'; fullWidth?: boolean }>;
+export declare const Badge: DefineComponent<{ variant?: 'default' | 'secondary' | 'outline' | 'destructive' | 'success' | 'warning' | 'info'; size?: 'sm' | 'md' | 'lg' }>;
+export declare const Input: DefineComponent<{ modelValue?: string; size?: 'sm' | 'md' | 'lg'; error?: boolean | string; placeholder?: string; type?: string }>;
+export declare const Card: DefineComponent<{}>;
+export declare const CardHeader: DefineComponent<{}>;
+export declare const CardTitle: DefineComponent<{}>;
+export declare const CardDescription: DefineComponent<{}>;
+export declare const CardContent: DefineComponent<{}>;
+export declare const CardFooter: DefineComponent<{}>;
+export declare const Alert: DefineComponent<{ variant?: 'info' | 'success' | 'warning' | 'destructive' | 'error' }>;
+export declare const AlertTitle: DefineComponent<{}>;
+export declare const AlertDescription: DefineComponent<{}>;
+export declare const Progress: DefineComponent<{ value?: number; max?: number }>;
+export declare const Stack: DefineComponent<{ direction?: 'row' | 'column'; gap?: string; align?: string; justify?: string }>;
+export declare const Grid: DefineComponent<{ cols?: number | string; gap?: string }>;
+export declare const Container: DefineComponent<{ size?: 'sm' | 'md' | 'lg' | 'xl' | 'fluid' }>;
+export declare const Spinner: DefineComponent<{ size?: 'xs' | 'sm' | 'md' | 'lg' }>;
+export declare const Separator: DefineComponent<{ orientation?: 'horizontal' | 'vertical' }>;
+export declare const Skeleton: DefineComponent<{}>;

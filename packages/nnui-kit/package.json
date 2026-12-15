@@ -3,6 +3,17 @@
   "version": "1.0.8",
   "description": "NNUI-KIT: Platform-Native, Three-Tier Light-DOM Universal UI Architecture with Zero Shadow DOM A11y Traps",
   "type": "module",
+  "sideEffects": [
+    "**/*.css",
+    "./dist/components/**/*.js",
+    "./dist/components/**/*.cjs",
+    "./dist/client.js",
+    "./dist/client.cjs",
+    "./dist/react.js",
+    "./dist/react.cjs",
+    "./dist/index.js",
+    "./dist/index.cjs"
+  ],
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -26,14 +37,73 @@
       "require": "./dist/react.cjs",
       "default": "./dist/react.js"
     },
-    "./css": "./dist/index.css",
-    "./css/standalone": "./dist/standalone.css",
-    "./tokens": "./src/styles/tokens.css",
-    "./tokens/theme.css": "./src/styles/theme.css",
+    "./react/*": {
+      "types": "./src/components/*/react.d.ts",
+      "default": "./src/components/*/react.js"
+    },
+    "./tier0": {
+      "types": "./dist/tier0.d.ts",
+      "import": "./dist/tier0.js",
+      "require": "./dist/tier0.cjs",
+      "default": "./dist/tier0.js"
+    },
+    "./vue": {
+      "types": "./dist/vue.d.ts",
+      "import": "./dist/vue.js",
+      "require": "./dist/vue.cjs",
+      "default": "./dist/vue.js"
+    },
+    "./svelte": {
+      "types": "./dist/svelte.d.ts"
+    },
+    "./components/*": "./src/components/*/index.js",
+    "./core": {
+      "import": "./dist/core.js",
+      "require": "./dist/core.cjs",
+      "default": "./dist/core.js"
+    },
+    "./css": {
+      "types": "./dist/css.d.ts",
+      "default": "./dist/index.css"
+    },
+    "./css/all": {
+      "types": "./dist/css.d.ts",
+      "default": "./dist/index.css"
+    },
+    "./css/base": {
+      "types": "./dist/css.d.ts",
+      "default": "./src/styles/base-bundle.css"
+    },
+    "./css/tokens": {
+      "types": "./dist/css.d.ts",
+      "default": "./src/styles/tokens-bundle.css"
+    },
+    "./css/standalone": {
+      "types": "./dist/css.d.ts",
+      "default": "./dist/standalone.css"
+    },
+    "./css/*": {
+      "types": "./dist/css.d.ts",
+      "default": "./src/styles/components/*.css"
+    },
+    "./tokens": {
+      "types": "./dist/css.d.ts",
+      "default": "./src/styles/tokens.css"
+    },
+    "./tokens/theme.css": {
+      "types": "./dist/css.d.ts",
+      "default": "./src/styles/theme.css"
+    },
     "./tokens/*": "./src/styles/*",
     "./tokens.json": "./tokens.json",
-    "./theme.css": "./src/styles/theme.css",
-    "./globals.css": "./src/styles/globals.css",
+    "./theme.css": {
+      "types": "./dist/css.d.ts",
+      "default": "./src/styles/theme.css"
+    },
+    "./globals.css": {
+      "types": "./dist/css.d.ts",
+      "default": "./src/styles/globals.css"
+    },
     "./custom-elements.json": "./custom-elements.json",
     "./html-data.json": "./dist/vscode.html-data.json",
     "./vscode.html-data.json": "./dist/vscode.html-data.json",
@@ -61,7 +131,6 @@
     "dist",
     "src",
     "bin",
-    "tests",
     "registry.json",
     "custom-elements.json",
     "vscode.html-data.json",

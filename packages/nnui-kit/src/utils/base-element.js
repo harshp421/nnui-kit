@@ -140,14 +140,14 @@ export class BaseLightElement extends SafeBaseElement {
     let attrName = nodeOrName;
     let val = nameOrValue;
 
-    if (value !== undefined) {
+    if (typeof nodeOrName === 'object' && nodeOrName !== null) {
       node = nodeOrName;
       attrName = nameOrValue;
       val = value;
     }
 
-    if (!node || typeof node.setAttribute !== 'function') return;
-    if (val === null || val === false) {
+    if (!node || typeof node.setAttribute !== 'function' || typeof attrName !== 'string' || !attrName) return;
+    if (val === undefined || val === null || val === false) {
       if (node.hasAttribute(attrName)) node.removeAttribute(attrName);
     } else {
       const stringVal = val === true ? '' : String(val);

@@ -1,0 +1,127 @@
+@layer ui.components {
+/* =========================================================================
+     Dropdown Menu Component (<ui-dropdown>, <nnui-dropdown>)
+     ========================================================================= */
+  ui-dropdown,
+  nnui-dropdown,
+  [data-ui="dropdown"] {
+    position: relative;
+    display: inline-block;
+    z-index: 10;
+
+    &[open],
+    &:focus-within,
+    &:has([data-state="open"]) {
+      z-index: 100;
+    }
+
+    [data-part="menu"] {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      min-width: 13rem;
+      background-color: var(--ui-bg-surface-elevated);
+      border: 1px solid var(--ui-border-default);
+      border-radius: var(--ui-radius-lg);
+      box-shadow: var(--ui-shadow-popover);
+      padding: var(--ui-space-1);
+      margin: 0;
+      list-style: none;
+      z-index: 1000;
+      outline: none;
+      display: none;
+    }
+
+    [data-part="menu"][data-state="open"] {
+      display: block;
+      animation: uiSlideDown 150ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    [data-part="item"] {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--ui-space-3);
+      padding: 0.5rem 0.75rem;
+      border-radius: var(--ui-radius-sm);
+      font-size: var(--ui-font-size-sm);
+      font-weight: 500;
+      color: var(--ui-text-primary);
+      background: transparent;
+      border: none;
+      width: 100%;
+      cursor: pointer;
+      text-align: left;
+      user-select: none;
+      outline: none;
+      transition: background-color var(--ui-transition-fast), color var(--ui-transition-fast);
+    }
+
+    [data-part="item"]:hover,
+    [data-part="item"][data-focused="true"] {
+      background-color: var(--ui-bg-hover);
+      color: var(--ui-text-primary);
+    }
+
+    [data-part="item"][data-variant="destructive"] {
+      color: var(--ui-color-danger-500);
+    }
+
+    [data-part="item"][data-variant="destructive"]:hover,
+    [data-part="item"][data-variant="destructive"][data-focused="true"] {
+      background-color: rgba(239, 68, 68, 0.12);
+      color: var(--ui-color-danger-500);
+    }
+
+    [data-part="item"][disabled],
+    [data-part="item"][aria-disabled="true"] {
+      opacity: 0.45;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    [data-part="item-main"] {
+      display: flex;
+      align-items: center;
+      gap: var(--ui-space-2);
+    }
+
+    [data-part="shortcut"] {
+      font-size: var(--ui-font-size-xs);
+      font-family: var(--ui-font-mono);
+      color: var(--ui-text-muted);
+      letter-spacing: 0.05em;
+    }
+
+    [data-part="separator"] {
+      height: 1px;
+      background-color: var(--ui-border-subtle);
+      margin: var(--ui-space-1) 0;
+    }
+
+    [data-part="label"] {
+      padding: 0.35rem 0.75rem 0.2rem;
+      font-size: var(--ui-font-size-xs);
+      font-weight: 600;
+      color: var(--ui-text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+  }
+
+/* Visual Polish Overrides */
+  ui-dropdown[data-align="end"] [data-part="menu"],
+  nnui-dropdown[data-align="end"] [data-part="menu"] {
+    left: auto !important;
+    right: 0 !important;
+  }
+
+ui-dropdown [data-part="trigger"]:has([data-ui="avatar"]),
+  nnui-dropdown [data-part="trigger"]:has([data-ui="avatar"]) {
+    padding: 0;
+    border-radius: 9999px;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+}

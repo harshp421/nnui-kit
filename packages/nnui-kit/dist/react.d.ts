@@ -418,26 +418,119 @@ export interface ColorPickerProps {
 
 // --- React Wrapped Components with Strict Prop Typing ---
 
-export declare const Tabs: React.ForwardRefExoticComponent<NNUIProps<UiTabsElement, TabsProps>>;
-export declare const Combobox: React.ForwardRefExoticComponent<NNUIProps<UiComboboxElement, ComboboxProps>>;
-export declare const Dialog: React.ForwardRefExoticComponent<NNUIProps<UiDialogElement, DialogProps>>;
-export declare const Select: React.ForwardRefExoticComponent<NNUIProps<UiSelectElement, SelectProps>>;
-export declare const Accordion: React.ForwardRefExoticComponent<NNUIProps<UiAccordionElement, AccordionProps>>;
-export declare const Popover: React.ForwardRefExoticComponent<NNUIProps<UiPopoverElement, PopoverProps>>;
-export declare const Tooltip: React.ForwardRefExoticComponent<NNUIProps<UiTooltipElement, TooltipProps>>;
-export declare const Command: React.ForwardRefExoticComponent<NNUIProps<UiCommandElement, CommandProps>>;
-export declare const Sheet: React.ForwardRefExoticComponent<NNUIProps<UiSheetElement, SheetProps>>;
-export declare const Slider: React.ForwardRefExoticComponent<NNUIProps<UiSliderElement, SliderProps>>;
-export declare const Dropdown: React.ForwardRefExoticComponent<NNUIProps<UiDropdownElement, DropdownProps>>;
+export type PartProps<E = HTMLElement> = React.HTMLAttributes<E> & {
+  as?: React.ElementType;
+  ref?: React.Ref<E>;
+  value?: string;
+  placeholder?: string;
+  [key: `data-${string}`]: unknown;
+};
+export type PartComponent<E = HTMLElement> = React.ForwardRefExoticComponent<PartProps<E>>;
+
+export declare const Tabs: React.ForwardRefExoticComponent<NNUIProps<UiTabsElement, TabsProps>> & {
+  Root: React.ForwardRefExoticComponent<NNUIProps<UiTabsElement, TabsProps>>;
+  List: PartComponent<HTMLDivElement>;
+  Tab: PartComponent<HTMLButtonElement>;
+  Trigger: PartComponent<HTMLButtonElement>;
+  Panel: PartComponent<HTMLDivElement>;
+  Content: PartComponent<HTMLDivElement>;
+};
+export declare const Combobox: React.ForwardRefExoticComponent<NNUIProps<UiComboboxElement, ComboboxProps>> & {
+  Root: React.ForwardRefExoticComponent<NNUIProps<UiComboboxElement, ComboboxProps>>;
+  Input: PartComponent<HTMLInputElement>;
+  List: PartComponent<HTMLUListElement>;
+  Item: PartComponent<HTMLLIElement>;
+  Option: PartComponent<HTMLLIElement>;
+};
+export declare const Dialog: React.ForwardRefExoticComponent<NNUIProps<UiDialogElement, DialogProps>> & {
+  Root: React.ForwardRefExoticComponent<NNUIProps<UiDialogElement, DialogProps>>;
+  Trigger: PartComponent<HTMLButtonElement>;
+  Content: PartComponent<HTMLDialogElement>;
+  Header: PartComponent<HTMLDivElement>;
+  Footer: PartComponent<HTMLDivElement>;
+  Close: PartComponent<HTMLButtonElement>;
+  Title: PartComponent<HTMLHeadingElement>;
+  Description: PartComponent<HTMLParagraphElement>;
+};
+export declare const Select: React.ForwardRefExoticComponent<NNUIProps<UiSelectElement, SelectProps>> & {
+  Root: React.ForwardRefExoticComponent<NNUIProps<UiSelectElement, SelectProps>>;
+  Trigger: PartComponent<HTMLButtonElement>;
+  Value: PartComponent<HTMLSpanElement>;
+  List: PartComponent<HTMLUListElement>;
+  Content: PartComponent<HTMLUListElement>;
+  Item: PartComponent<HTMLLIElement>;
+  Option: PartComponent<HTMLLIElement>;
+};
+export declare const Accordion: React.ForwardRefExoticComponent<NNUIProps<UiAccordionElement, AccordionProps>> & {
+  Root: React.ForwardRefExoticComponent<NNUIProps<UiAccordionElement, AccordionProps>>;
+  Item: PartComponent<HTMLDivElement>;
+  Trigger: PartComponent<HTMLButtonElement>;
+  Header: PartComponent<HTMLButtonElement>;
+  Content: PartComponent<HTMLDivElement>;
+  Panel: PartComponent<HTMLDivElement>;
+};
+export declare const Popover: React.ForwardRefExoticComponent<NNUIProps<UiPopoverElement, PopoverProps>> & {
+  Root: React.ForwardRefExoticComponent<NNUIProps<UiPopoverElement, PopoverProps>>;
+  Trigger: PartComponent<HTMLButtonElement>;
+  Content: PartComponent<HTMLDivElement>;
+  Close: PartComponent<HTMLButtonElement>;
+};
+export declare const Tooltip: React.ForwardRefExoticComponent<NNUIProps<UiTooltipElement, TooltipProps>> & {
+  Root: React.ForwardRefExoticComponent<NNUIProps<UiTooltipElement, TooltipProps>>;
+  Trigger: PartComponent<HTMLSpanElement>;
+  Content: PartComponent<HTMLDivElement>;
+};
+export declare const Command: React.ForwardRefExoticComponent<NNUIProps<UiCommandElement, CommandProps>> & {
+  Root: React.ForwardRefExoticComponent<NNUIProps<UiCommandElement, CommandProps>>;
+  Input: PartComponent<HTMLInputElement>;
+  List: PartComponent<HTMLUListElement>;
+  Group: PartComponent<HTMLDivElement>;
+  Item: PartComponent<HTMLLIElement>;
+};
+export declare const Sheet: React.ForwardRefExoticComponent<NNUIProps<UiSheetElement, SheetProps>> & {
+  Root: React.ForwardRefExoticComponent<NNUIProps<UiSheetElement, SheetProps>>;
+  Trigger: PartComponent<HTMLButtonElement>;
+  Content: PartComponent<HTMLDialogElement>;
+  Header: PartComponent<HTMLDivElement>;
+  Title: PartComponent<HTMLHeadingElement>;
+  Footer: PartComponent<HTMLDivElement>;
+  Close: PartComponent<HTMLButtonElement>;
+};
+export declare const Slider: React.ForwardRefExoticComponent<NNUIProps<UiSliderElement, SliderProps>> & {
+  Root: React.ForwardRefExoticComponent<NNUIProps<UiSliderElement, SliderProps>>;
+  Track: PartComponent<HTMLDivElement>;
+  Range: PartComponent<HTMLDivElement>;
+  Thumb: PartComponent<HTMLDivElement>;
+  Value: PartComponent<HTMLSpanElement>;
+};
+export declare const Dropdown: React.ForwardRefExoticComponent<NNUIProps<UiDropdownElement, DropdownProps>> & {
+  Root: React.ForwardRefExoticComponent<NNUIProps<UiDropdownElement, DropdownProps>>;
+  Trigger: PartComponent<HTMLButtonElement>;
+  Menu: PartComponent<HTMLUListElement>;
+  Content: PartComponent<HTMLUListElement>;
+  Item: PartComponent<HTMLLIElement>;
+};
 export declare const Toaster: React.ForwardRefExoticComponent<NNUIProps<UiToasterElement, ToasterProps>>;
 export declare const DataTable: React.ForwardRefExoticComponent<NNUIProps<UiDataTableElement, DataTableProps>>;
 export declare const Calendar: React.ForwardRefExoticComponent<NNUIProps<UiCalendarElement, CalendarProps>>;
 export declare const DatePicker: React.ForwardRefExoticComponent<NNUIProps<UiDatePickerElement, DatePickerProps>>;
 export declare const DataGrid: React.ForwardRefExoticComponent<NNUIProps<UiDataGridElement, DataGridProps>>;
 export declare const DateRangePicker: React.ForwardRefExoticComponent<NNUIProps<UiDateRangePickerElement, DateRangePickerProps>>;
-export declare const TagsInput: React.ForwardRefExoticComponent<NNUIProps<UiTagsInputElement, TagsInputProps>>;
-export declare const SegmentedControl: React.ForwardRefExoticComponent<NNUIProps<UiSegmentedControlElement, SegmentedControlProps>>;
-export declare const OtpInput: React.ForwardRefExoticComponent<NNUIProps<UiOtpInputElement, OtpInputProps>>;
+export declare const TagsInput: React.ForwardRefExoticComponent<NNUIProps<UiTagsInputElement, TagsInputProps>> & {
+  Root: React.ForwardRefExoticComponent<NNUIProps<UiTagsInputElement, TagsInputProps>>;
+  Input: PartComponent<HTMLInputElement>;
+  Tag: PartComponent<HTMLSpanElement>;
+};
+export declare const SegmentedControl: React.ForwardRefExoticComponent<NNUIProps<UiSegmentedControlElement, SegmentedControlProps>> & {
+  Root: React.ForwardRefExoticComponent<NNUIProps<UiSegmentedControlElement, SegmentedControlProps>>;
+  Segment: PartComponent<HTMLButtonElement>;
+  Item: PartComponent<HTMLButtonElement>;
+  Indicator: PartComponent<HTMLDivElement>;
+};
+export declare const OtpInput: React.ForwardRefExoticComponent<NNUIProps<UiOtpInputElement, OtpInputProps>> & {
+  Root: React.ForwardRefExoticComponent<NNUIProps<UiOtpInputElement, OtpInputProps>>;
+  Slot: PartComponent<HTMLInputElement>;
+};
 export declare const Stepper: React.ForwardRefExoticComponent<NNUIProps<UiStepperElement, StepperProps>>;
 export declare const Resizable: React.ForwardRefExoticComponent<NNUIProps<UiResizableElement, ResizableProps>>;
 export declare const FileUpload: React.ForwardRefExoticComponent<NNUIProps<UiFileUploadElement, FileUploadProps>>;
@@ -446,6 +539,68 @@ export declare const NavigationMenu: React.ForwardRefExoticComponent<NNUIProps<U
 export declare const TreeView: React.ForwardRefExoticComponent<NNUIProps<UiTreeViewElement, TreeViewProps>>;
 export declare const AiPromptBox: React.ForwardRefExoticComponent<NNUIProps<UiAiPromptBoxElement, AiPromptBoxProps>>;
 export declare const ColorPicker: React.ForwardRefExoticComponent<NNUIProps<UiColorPickerElement, ColorPickerProps>>;
+export interface SparklineProps {
+  values?: string;
+  data?: string;
+  variant?: 'line' | 'area' | 'bar';
+  color?: string;
+  height?: number | string;
+  width?: number | string;
+  fill?: boolean;
+  onHoverPoint?: (e: CustomEvent<{ index: number; value: number }>) => void;
+}
+export declare const Sparkline: React.ForwardRefExoticComponent<NNUIProps<HTMLElement, SparklineProps>> & {
+  Root: React.ForwardRefExoticComponent<NNUIProps<HTMLElement, SparklineProps>>;
+};
+export declare const Dock: React.ForwardRefExoticComponent<NNUIProps<HTMLElement, { onSelect?: (e: CustomEvent) => void }>> & {
+  Root: React.ForwardRefExoticComponent<NNUIProps<HTMLElement, { onSelect?: (e: CustomEvent) => void }>>;
+  Item: PartComponent<HTMLButtonElement>;
+};
+export declare const Timeline: React.ForwardRefExoticComponent<NNUIProps<HTMLElement, { onStepClick?: (e: CustomEvent) => void }>> & {
+  Root: React.ForwardRefExoticComponent<NNUIProps<HTMLElement, { onStepClick?: (e: CustomEvent) => void }>>;
+  Item: PartComponent<HTMLDivElement>;
+  Marker: PartComponent<HTMLSpanElement>;
+  Connector: PartComponent<HTMLSpanElement>;
+  Content: PartComponent<HTMLDivElement>;
+  Title: PartComponent<HTMLHeadingElement>;
+  Description: PartComponent<HTMLParagraphElement>;
+  Time: PartComponent<HTMLSpanElement>;
+};
+export declare const AiReasoning: React.ForwardRefExoticComponent<NNUIProps<HTMLElement, { onToggle?: (e: CustomEvent) => void }>> & {
+  Root: React.ForwardRefExoticComponent<NNUIProps<HTMLElement, { onToggle?: (e: CustomEvent) => void }>>;
+  Header: PartComponent<HTMLDivElement>;
+  Beacon: PartComponent<HTMLSpanElement>;
+  Summary: PartComponent<HTMLSpanElement>;
+  Actions: PartComponent<HTMLDivElement>;
+  Copy: PartComponent<HTMLButtonElement>;
+  Toggle: PartComponent<HTMLButtonElement>;
+  Stream: PartComponent<HTMLDivElement>;
+};
+export declare const AiToolCall: React.ForwardRefExoticComponent<NNUIProps<HTMLElement, { onRetry?: (e: CustomEvent) => void }>> & {
+  Root: React.ForwardRefExoticComponent<NNUIProps<HTMLElement, { onRetry?: (e: CustomEvent) => void }>>;
+  Header: PartComponent<HTMLDivElement>;
+  Info: PartComponent<HTMLDivElement>;
+  Name: PartComponent<HTMLSpanElement>;
+  StatusBadge: PartComponent<HTMLSpanElement>;
+  Latency: PartComponent<HTMLSpanElement>;
+  Actions: PartComponent<HTMLDivElement>;
+  Retry: PartComponent<HTMLButtonElement>;
+  Copy: PartComponent<HTMLButtonElement>;
+  Inspector: PartComponent<HTMLDivElement>;
+  Args: PartComponent<HTMLDivElement>;
+  Output: PartComponent<HTMLDivElement>;
+};
+export declare const AiApproval: React.ForwardRefExoticComponent<NNUIProps<HTMLElement, { onApprove?: (e: CustomEvent) => void; onReject?: (e: CustomEvent) => void }>> & {
+  Root: React.ForwardRefExoticComponent<NNUIProps<HTMLElement, { onApprove?: (e: CustomEvent) => void; onReject?: (e: CustomEvent) => void }>>;
+  Header: PartComponent<HTMLDivElement>;
+  Title: PartComponent<HTMLHeadingElement>;
+  SeverityBadge: PartComponent<HTMLSpanElement>;
+  Payload: PartComponent<HTMLDivElement>;
+  Actions: PartComponent<HTMLDivElement>;
+  Approve: PartComponent<HTMLButtonElement>;
+  Reject: PartComponent<HTMLButtonElement>;
+  AuditBadge: PartComponent<HTMLDivElement>;
+};
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   size?: 'sm' | 'md' | 'lg';
@@ -508,6 +663,7 @@ export interface AvatarProps extends React.HTMLAttributes<HTMLDivElement> {
   src?: string;
   alt?: string;
   fallback?: React.ReactNode;
+  initials?: React.ReactNode;
 }
 export interface AvatarComponent extends React.ForwardRefExoticComponent<AvatarProps & React.RefAttributes<HTMLDivElement>> {
   Root: React.ForwardRefExoticComponent<AvatarProps & React.RefAttributes<HTMLDivElement>>;
@@ -552,7 +708,10 @@ export interface SpinnerProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 export declare const Spinner: React.ForwardRefExoticComponent<SpinnerProps & React.RefAttributes<HTMLDivElement>>;
 
-export interface EmptyProps extends React.HTMLAttributes<HTMLDivElement> {}
+export interface EmptyProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
+  title?: React.ReactNode;
+  description?: React.ReactNode;
+}
 export interface EmptyComponent extends React.ForwardRefExoticComponent<EmptyProps & React.RefAttributes<HTMLDivElement>> {
   Root: React.ForwardRefExoticComponent<EmptyProps & React.RefAttributes<HTMLDivElement>>;
   Icon: React.ForwardRefExoticComponent<React.HTMLAttributes<HTMLDivElement>>;
@@ -572,6 +731,7 @@ export declare const Stack: React.ForwardRefExoticComponent<StackProps & React.R
 
 export interface GridProps extends React.HTMLAttributes<HTMLDivElement> {
   cols?: number | string;
+  columns?: number | string;
   gap?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | string;
 }
 export declare const Grid: React.ForwardRefExoticComponent<GridProps & React.RefAttributes<HTMLDivElement>>;

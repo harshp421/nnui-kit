@@ -1,0 +1,52 @@
+@layer ui.components {
+/* =========================================================================
+     28. TREE VIEW
+     ========================================================================= */
+  ui-tree-view,
+  nnui-tree-view {
+    display: block;
+    font-family: inherit;
+    font-size: 0.875rem;
+    color: var(--ui-text-primary, #ffffff);
+  }
+
+ui-tree-view ul,
+  nnui-tree-view ul {
+    list-style: none;
+    margin: 0;
+    padding-left: 1.25rem;
+  }
+
+ui-tree-view>ul,
+  nnui-tree-view>ul {
+    padding-left: 0;
+  }
+
+ui-tree-view [data-part="item"],
+  nnui-tree-view [data-part="item"] {
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--ui-radius-sm, 4px);
+    cursor: pointer;
+    outline: none;
+    user-select: none;
+  }
+
+ui-tree-view [data-part="item"]:focus,
+  ui-tree-view [data-part="item"][data-selected="true"],
+  nnui-tree-view [data-part="item"]:focus,
+  nnui-tree-view [data-part="item"][data-selected="true"] {
+    background: var(--ui-bg-hover, #27272a);
+    color: var(--ui-text-primary);
+    font-weight: 600;
+  }
+
+ui-tree-view [data-part="group"],
+  nnui-tree-view [data-part="group"] {
+    display: none;
+  }
+
+ui-tree-view [data-part="item"][aria-expanded="true"]>[data-part="group"],
+  nnui-tree-view [data-part="item"][aria-expanded="true"]>[data-part="group"] {
+    display: block;
+  }
+}

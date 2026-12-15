@@ -47,10 +47,11 @@ async function getRegistry() {
   process.exit(1);
 }
 
-// Detect if running inside a React or src-based project
+// Detect framework & TypeScript in project
 function detectProjectInfo(cwd) {
   const hasSrc = fs.existsSync(path.join(cwd, 'src'));
-  let isReact = false;
+  const hasTs = fs.existsSync(path.join(cwd, 'tsconfig.json')) || fs.existsSync(path.join(cwd, 'tsconfig.app.json'));
+  let framework = 'vanilla';
 
   const pkgPath = path.join(cwd, 'package.json');
   if (fs.existsSync(pkgPath)) {
@@ -62,14 +63,20 @@ function detectProjectInfo(cwd) {
         ...pkg.peerDependencies,
       };
       if (deps['react'] || deps['react-dom'] || deps['next'] || deps['@types/react']) {
-        isReact = true;
+        framework = 'react';
+      } else if (deps['vue'] || deps['nuxt']) {
+        framework = 'vue';
+      } else if (deps['svelte'] || deps['@sveltejs/kit']) {
+        framework = 'svelte';
+      } else if (deps['htmx.org']) {
+        framework = 'htmx';
       }
     } catch (e) {
       // ignore
     }
   }
 
-  return { hasSrc, isReact };
+  return { hasSrc, hasTs, framework, isReact: framework === 'react' };
 }
 
 // Read or create nnui.json configuration
@@ -88,9 +95,17 @@ function getConfig(cwd, options = {}) {
     }
   }
 
-  const { hasSrc, isReact } = detectProjectInfo(cwd);
-  const isReactProject = options.react || isReact;
-  const useSrc = hasSrc || isReactProject;
+  const { hasSrc, framework } = detectProjectInfo(cwd);
+  const resolvedFramework = options.react
+    ? 'react'
+    : options.vue
+      ? 'vue'
+      : options.svelte
+        ? 'svelte'
+        : options.html
+          ? 'vanilla'
+          : framework;
+  const useSrc = hasSrc || resolvedFramework !== 'vanilla';
 
   let componentsDir = 'components/ui';
   if (options.path) {
@@ -104,7 +119,7 @@ function getConfig(cwd, options = {}) {
   return {
     $schema: 'https://nnui.dev/schema.json',
     style: 'default',
-    framework: isReactProject ? 'react' : 'vanilla',
+    framework: resolvedFramework,
     componentsDir,
     utilsDir,
   };
@@ -136,7 +151,7 @@ async function handleList() {
     });
 
   console.log(`\nTotal: ${components.length} components available in registry.`);
-  console.log('Run \x1b[1mnpx nnui add <component>\x1b[0m to install.\n');
+  console.log('Run \x1b[1mnpx nnuikit add <component>\x1b[0m to install.\n');
 }
 
 // Command: init
@@ -198,8 +213,33 @@ async function handleInit(cwd, options = {}) {
   fs.writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf-8');
   console.log(`  \x1b[32m✓\x1b[0m Created ${path.relative(cwd, configPath)}`);
 
+  // Clean conflicting Vite starter CSS (#root { text-align: center })
+  for (const cssRel of ['src/index.css', 'src/App.css']) {
+    const cssFull = path.join(cwd, cssRel);
+    if (fs.existsSync(cssFull)) {
+      const raw = fs.readFileSync(cssFull, 'utf-8');
+      if (raw.includes('#root') && raw.includes('text-align: center')) {
+        fs.writeFileSync(cssFull, '/* Cleared conflicting Vite starter styles by nnuikit init */\n', 'utf-8');
+        console.log(`  \x1b[32m✓\x1b[0m Cleaned conflicting Vite starter styles in ${cssRel}`);
+      }
+    }
+  }
+
+  // Inject nnuikit/css/base into Vite entrypoint if present
+  for (const entryRel of ['src/main.tsx', 'src/main.jsx', 'src/main.ts', 'src/main.js']) {
+    const entryFull = path.join(cwd, entryRel);
+    if (fs.existsSync(entryFull)) {
+      const entryRaw = fs.readFileSync(entryFull, 'utf-8');
+      if (!entryRaw.includes('nnuikit/css')) {
+        fs.writeFileSync(entryFull, `import 'nnuikit/css/base';\n${entryRaw}`, 'utf-8');
+        console.log(`  \x1b[32m✓\x1b[0m Added "import 'nnuikit/css/base'" to ${entryRel}`);
+      }
+      break;
+    }
+  }
+
   console.log('\n\x1b[32mSuccess!\x1b[0m NNUI-KIT initialized. You can now add components:');
-  console.log('  \x1b[36mnpx nnui add dropdown toast dialog tabs stack grid\x1b[0m\n');
+  console.log('  \x1b[36mnpx nnuikit add dropdown toast dialog tabs stack grid\x1b[0m\n');
 }
 
 // Helper: Convert string to PascalCase
@@ -239,76 +279,158 @@ function getCompoundParts(name) {
 // Generate React 18/19 Compound Component (Shadcn style)
 function generateReactComponent(name, comp) {
   const pascal = toPascalCase(name);
+  const cssImport = comp.cssContent ? `import './${name}.css';\n` : '';
+
+  if (comp.tier === 0) {
+    const extraExport = name === 'input' ? ', InputGroup' : '';
+    return `${cssImport}import { ${pascal}${extraExport} } from 'nnuikit/tier0';
+
+export { ${pascal}${extraExport} };
+export default ${pascal};
+`;
+  }
+
+  if (name === 'toast') {
+    return `${cssImport}import { Toaster, toast } from 'nnuikit/react';
+
+export { Toaster, toast };
+export default Toaster;
+`;
+  }
+
   const compounds = getCompoundParts(name);
   let compoundExports = '';
   if (compounds.length > 0) {
-    compoundExports = compounds.map((c) => `export const ${pascal}${c} = ${pascal}.${c};`).join('\n') + '\n\n';
+    compoundExports = compounds.map((c) => `export const ${pascal}${c} = ${pascal}.${c};`).join('\n') + '\n';
   }
 
-  // Pre-configured composite examples for popular components
-  let exampleCode = '';
-  if (name === 'dialog') {
-    exampleCode = `/**
- * Example Dialog Modal Component (User Customizable)
- */
-export function ${pascal}Modal({ open, onClose, title, description, children, ...props }) {
-  return (
-    <${pascal} open={open} onClose={onClose} {...props}>
-      <div data-part="backdrop" onClick={onClose} />
-      <div data-part="panel">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-          {title && <h3 style={{ margin: 0, fontWeight: 700 }}>{title}</h3>}
-          <button data-part="close" onClick={onClose} style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}>✕</button>
-        </div>
-        {description && <p style={{ color: 'var(--ui-text-muted)', fontSize: '0.875rem' }}>{description}</p>}
-        <div>{children}</div>
-      </div>
-    </${pascal}>
-  );
-}`;
-  } else if (name === 'tabs') {
-    exampleCode = `/**
- * Example Composite Tabs Component (User Customizable)
- */
-export function ${pascal}Group({ items = [], defaultValue, onChange, ...props }) {
-  return (
-    <${pascal} value={defaultValue || (items[0] && items[0].value)} onChange={onChange} {...props}>
-      <${pascal}.List style={{ display: 'flex', gap: '0.5rem', borderBottom: '1px solid var(--ui-border-default)' }}>
-        {items.map((item) => (
-          <${pascal}.Tab key={item.value} data-value={item.value}>
-            {item.label}
-          </${pascal}.Tab>
-        ))}
-      </${pascal}.List>
-      {items.map((item) => (
-        <${pascal}.Panel key={item.value} data-value={item.value} style={{ marginTop: '1rem' }}>
-          {item.content}
-        </${pascal}.Panel>
-      ))}
-    </${pascal}>
-  );
-}`;
-  } else {
-    exampleCode = `/**
- * ${comp.title || pascal} Wrapper Component
- */
-export function ${pascal}Demo(props) {
-  return (
-    <${pascal} {...props}>
-      {props.children}
-    </${pascal}>
-  );
-}`;
-  }
+  return `${cssImport}import { ${pascal} } from 'nnuikit/react';
 
-  return `import React from 'react';
-import { ${pascal} } from 'nnuikit/react';
-
-// Export raw primitive & compound parts
 export { ${pascal} };
-${compoundExports}${exampleCode}
+${compoundExports}export default ${pascal};
+`;
+}
 
-export default ${pascal};
+function generateVueComponent(name, comp, isTs) {
+  const pascal = toPascalCase(name);
+  const langAttr = isTs ? ' lang="ts"' : '';
+  const cssImport = comp.cssContent ? `import './${name}.css';\n` : '';
+
+  if (comp.tier === 0) {
+    if (name === 'button') {
+      return `<script setup${langAttr}>
+${cssImport}defineProps<{ variant?: string; size?: string }>();
+</script>
+
+<template>
+  <button data-ui="button" :data-variant="variant" :data-size="size" v-bind="$attrs">
+    <slot />
+  </button>
+</template>
+`;
+    }
+    if (name === 'input') {
+      return `<script setup${langAttr}>
+${cssImport}defineProps<{ modelValue?: string; size?: string; error?: boolean | string }>();
+defineEmits<{ 'update:modelValue': [value: string] }>();
+</script>
+
+<template>
+  <input
+    data-ui="input"
+    :data-size="size"
+    :aria-invalid="error ? 'true' : undefined"
+    :value="modelValue"
+    @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
+    v-bind="$attrs"
+  />
+</template>
+`;
+    }
+    if (name === 'separator') {
+      return `<script setup${langAttr}>
+${cssImport}</script>
+
+<template>
+  <hr data-ui="separator" v-bind="$attrs" />
+</template>
+`;
+    }
+    return `<script setup${langAttr}>
+${cssImport}defineProps<{ variant?: string; size?: string }>();
+</script>
+
+<template>
+  <div data-ui="${name}" :data-variant="variant" :data-size="size" v-bind="$attrs">
+    <slot />
+  </div>
+</template>
+`;
+  }
+
+  const tag = name === 'toast' ? 'ui-toaster' : `ui-${name}`;
+  return `<script setup${langAttr}>
+${cssImport}import './ui-${name}.js';
+</script>
+
+<template>
+  <${tag} v-bind="$attrs">
+    <slot />
+  </${tag}>
+</template>
+`;
+}
+
+function generateSvelteComponent(name, comp, isTs) {
+  const langAttr = isTs ? ' lang="ts"' : '';
+  const cssImport = comp.cssContent ? `  import './${name}.css';\n` : '';
+
+  if (comp.tier === 0) {
+    if (name === 'button') {
+      return `<script${langAttr}>
+${cssImport}  let { variant = undefined, size = undefined, children, ...rest } = $props();
+</script>
+
+<button data-ui="button" data-variant={variant} data-size={size} {...rest}>
+  {@render children?.()}
+</button>
+`;
+    }
+    if (name === 'input') {
+      return `<script${langAttr}>
+${cssImport}  let { value = $bindable(''), size = undefined, ...rest } = $props();
+</script>
+
+<input data-ui="input" data-size={size} bind:value {...rest} />
+`;
+    }
+    if (name === 'separator') {
+      return `<script${langAttr}>
+${cssImport}  let { ...rest } = $props();
+</script>
+
+<hr data-ui="separator" {...rest} />
+`;
+    }
+    return `<script${langAttr}>
+${cssImport}  let { variant = undefined, size = undefined, children, ...rest } = $props();
+</script>
+
+<div data-ui="${name}" data-variant={variant} data-size={size} {...rest}>
+  {@render children?.()}
+</div>
+`;
+  }
+
+  const tag = name === 'toast' ? 'ui-toaster' : `ui-${name}`;
+  return `<script${langAttr}>
+${cssImport}  import './ui-${name}.js';
+  let { children, ...rest } = $props();
+</script>
+
+<${tag} {...rest}>
+  {@render children?.()}
+</${tag}>
 `;
 }
 
@@ -433,19 +555,23 @@ async function handleAdd(componentNames, options, cwd) {
   const reg = await getRegistry();
   const config = getConfig(cwd, options);
 
-  // If --all, grab every component in registry
+  // If --all, --tier0, or --tier2, grab matching components in registry
   let namesToInstall = componentNames;
   if (options.all) {
     namesToInstall = Object.keys(reg.components);
+  } else if (options.tier0) {
+    namesToInstall = Object.values(reg.components).filter((c) => c.tier === 0).map((c) => c.name);
+  } else if (options.tier2) {
+    namesToInstall = Object.values(reg.components).filter((c) => c.tier === 2).map((c) => c.name);
   }
 
   if (namesToInstall.length === 0) {
     console.error('\x1b[31mError:\x1b[0m Please specify one or more component names to install.');
     console.log('Examples:');
-    console.log('  \x1b[36mnpx nnui add dialog --react\x1b[0m   (Drops React compound component into src/components/ui/)');
-    console.log('  \x1b[36mnpx nnui add dialog --html\x1b[0m    (Drops vanilla HTML snippet & micro-enhancer)');
-    console.log('  \x1b[36mnpx nnui add dialog --rails\x1b[0m   (Drops ERB partial & configures importmap)');
-    console.log('\nRun \x1b[36mnpx nnui list\x1b[0m to view all available components.');
+    console.log('  \x1b[36mnpx nnuikit add dialog --react\x1b[0m   (Drops React compound component into src/components/ui/)');
+    console.log('  \x1b[36mnpx nnuikit add dialog --html\x1b[0m    (Drops vanilla HTML snippet & micro-enhancer)');
+    console.log('  \x1b[36mnpx nnuikit add dialog --rails\x1b[0m   (Drops ERB partial & configures importmap)');
+    console.log('\nRun \x1b[36mnpx nnuikit list\x1b[0m to view all available components.');
     process.exit(1);
   }
 
@@ -454,12 +580,13 @@ async function handleAdd(componentNames, options, cwd) {
   // -------------------------------------------------------------
   // TARGET 1: REACT (--react or framework: 'react')
   // -------------------------------------------------------------
-  const isReactTarget = options.react || config.framework === 'react';
-  if (isReactTarget && !options.html && !options.rails) {
+  const isReactTarget = (options.react || config.framework === 'react') && !options.vue && !options.svelte && !options.html && !options.rails;
+  if (isReactTarget) {
     const defaultReactDir = config.componentsDir || (fs.existsSync(path.join(cwd, 'src'))
       ? 'src/components/ui'
       : 'components/ui');
     const targetDir = options.path ? path.resolve(cwd, options.path) : path.join(cwd, defaultReactDir);
+    const ext = options.ts ? 'tsx' : 'jsx';
 
     fs.mkdirSync(targetDir, { recursive: true });
 
@@ -470,7 +597,14 @@ async function handleAdd(componentNames, options, cwd) {
         continue;
       }
 
-      const destPath = path.join(targetDir, `${comp.name}.jsx`);
+      if (comp.cssContent) {
+        const cssPath = path.join(targetDir, `${comp.name}.css`);
+        if (!fs.existsSync(cssPath) || options.overwrite) {
+          fs.writeFileSync(cssPath, comp.cssContent, 'utf-8');
+        }
+      }
+
+      const destPath = path.join(targetDir, `${comp.name}.${ext}`);
       if (fs.existsSync(destPath) && !options.overwrite) {
         console.log(`  \x1b[90m• ${path.relative(cwd, destPath)} already exists (use --overwrite to replace)\x1b[0m`);
       } else {
@@ -483,7 +617,73 @@ async function handleAdd(componentNames, options, cwd) {
 
     console.log(`\n\x1b[32mDone!\x1b[0m Added ${installedCount} React component(s) to ${path.relative(cwd, targetDir)}/`);
     console.log('Import your components into your React 18/19 app:\n');
-    console.log(`  \x1b[36mimport { ${toPascalCase(namesToInstall[0])} } from './${path.relative(cwd, path.join(targetDir, namesToInstall[0] + '.jsx'))}';\x1b[0m\n`);
+    console.log(`  \x1b[36mimport { ${toPascalCase(namesToInstall[0])} } from './${path.relative(cwd, path.join(targetDir, namesToInstall[0]))}';\x1b[0m\n`);
+    return;
+  }
+
+  // -------------------------------------------------------------
+  // TARGET 1B: VUE 3 & SVELTE 5 (--vue / --svelte or auto-detected)
+  // -------------------------------------------------------------
+  const isVueTarget = (options.vue || config.framework === 'vue') && !options.html && !options.rails;
+  const isSvelteTarget = (options.svelte || config.framework === 'svelte') && !options.html && !options.rails;
+  if (isVueTarget || isSvelteTarget) {
+    const fwLabel = isVueTarget ? 'Vue 3' : 'Svelte 5';
+    const fwExt = isVueTarget ? 'vue' : 'svelte';
+    const targetDir = options.path ? path.resolve(cwd, options.path) : path.join(cwd, config.componentsDir);
+    const utilsDir = path.join(cwd, config.utilsDir);
+
+    fs.mkdirSync(targetDir, { recursive: true });
+    fs.mkdirSync(utilsDir, { recursive: true });
+    for (const utilFile of ['base-element.js', 'a11y.js', 'anchor-fallback.js']) {
+      const utilPath = path.join(utilsDir, utilFile);
+      if (!fs.existsSync(utilPath) && reg.common[utilFile]) {
+        fs.writeFileSync(utilPath, reg.common[utilFile], 'utf-8');
+      }
+    }
+
+    for (const name of namesToInstall) {
+      const comp = reg.components[name.toLowerCase()];
+      if (!comp) {
+        console.warn(`  \x1b[33m⚠\x1b[0m Component "\x1b[1m${name}\x1b[0m" not found in registry. Skipping.`);
+        continue;
+      }
+
+      const compFolder = path.join(targetDir, comp.name);
+      fs.mkdirSync(compFolder, { recursive: true });
+
+      if (comp.cssContent) {
+        const cssPath = path.join(compFolder, `${comp.name}.css`);
+        if (!fs.existsSync(cssPath) || options.overwrite) {
+          fs.writeFileSync(cssPath, comp.cssContent, 'utf-8');
+        }
+      }
+
+      if (comp.tier === 2) {
+        for (const file of comp.files) {
+          const jsDest = path.join(compFolder, file.name);
+          if (!fs.existsSync(jsDest) || options.overwrite) {
+            let code = file.content.replace(/['"]\.\.\/\.\.\/utils\/(.*?)['"]/g, `'../utils/$1'`);
+            fs.writeFileSync(jsDest, code, 'utf-8');
+          }
+        }
+      }
+
+      const pascal = toPascalCase(comp.name);
+      const compDest = path.join(compFolder, `${pascal}.${fwExt}`);
+      if (fs.existsSync(compDest) && !options.overwrite) {
+        console.log(`  \x1b[90m• ${path.relative(cwd, compDest)} already exists (use --overwrite to replace)\x1b[0m`);
+      } else {
+        const code = isVueTarget
+          ? generateVueComponent(comp.name, comp, options.ts)
+          : generateSvelteComponent(comp.name, comp, options.ts);
+        fs.writeFileSync(compDest, code, 'utf-8');
+        console.log(`  \x1b[32m✓\x1b[0m Created ${fwLabel} component ${comp.title} \x1b[90m(${path.relative(cwd, compDest)})\x1b[0m`);
+        installedCount++;
+      }
+    }
+
+    console.log(`\n\x1b[32mDone!\x1b[0m Added ${installedCount} ${fwLabel} component(s) to ${path.relative(cwd, targetDir)}/`);
+    console.log(`  \x1b[36mimport ${toPascalCase(namesToInstall[0])} from './${path.relative(cwd, path.join(targetDir, namesToInstall[0], toPascalCase(namesToInstall[0]) + '.' + fwExt))}';\x1b[0m\n`);
     return;
   }
 
@@ -631,6 +831,19 @@ async function handleAdd(componentNames, options, cwd) {
     const compFolder = path.join(targetDir, comp.name);
     fs.mkdirSync(compFolder, { recursive: true });
 
+    if (comp.cssContent) {
+      const cssPath = path.join(compFolder, `${comp.name}.css`);
+      if (!fs.existsSync(cssPath) || options.overwrite) {
+        fs.writeFileSync(cssPath, comp.cssContent, 'utf-8');
+      }
+      if (comp.tier === 0) {
+        const jsEntry = path.join(compFolder, `${comp.name}.js`);
+        if (!fs.existsSync(jsEntry) || options.overwrite) {
+          fs.writeFileSync(jsEntry, `import './${comp.name}.css';\n`, 'utf-8');
+        }
+      }
+    }
+
     for (const file of comp.files) {
       const destPath = path.join(compFolder, file.name);
       if (fs.existsSync(destPath) && !options.overwrite) {
@@ -638,6 +851,9 @@ async function handleAdd(componentNames, options, cwd) {
       } else {
         let code = file.content;
         code = code.replace(/['"]\.\.\/\.\.\/utils\/(.*?)['"]/g, `'../utils/$1'`);
+        if (comp.tier === 2 && comp.cssContent && file.name.endsWith('.js')) {
+          code = `import './${comp.name}.css';\n` + code;
+        }
         fs.writeFileSync(destPath, code, 'utf-8');
         console.log(`  \x1b[32m✓\x1b[0m Installed ${comp.title} \x1b[90m(${path.relative(cwd, destPath)})\x1b[0m`);
         installedCount++;
@@ -672,6 +888,7 @@ Framework Targets:
 Options:
   --overwrite                Overwrite existing component files
   --path <directory>         Custom destination folder for components
+  --ts / --js                Force TypeScript or JavaScript output (auto-detected)
   --all                      Install all components
 `);
 }
@@ -690,6 +907,8 @@ async function run() {
   const remaining = args.slice(1);
 
   const isReact = remaining.includes('--react') || remaining.some((a) => a.startsWith('--target=react'));
+  const isVue = remaining.includes('--vue') || remaining.some((a) => a.startsWith('--target=vue'));
+  const isSvelte = remaining.includes('--svelte') || remaining.some((a) => a.startsWith('--target=svelte'));
   const isHtml = remaining.includes('--html') || remaining.includes('--vanilla') || remaining.some((a) => a.startsWith('--target=html') || a.startsWith('--target=vanilla'));
   const isRails = remaining.includes('--rails') || remaining.some((a) => a.startsWith('--target=rails'));
 
@@ -699,12 +918,18 @@ async function run() {
     targetOption = remaining[targetFlagIdx + 1].toLowerCase();
   }
 
+  const hasTsConfig = fs.existsSync(path.join(cwd, 'tsconfig.json')) || fs.existsSync(path.join(cwd, 'tsconfig.app.json'));
   const options = {
     overwrite: remaining.includes('--overwrite'),
     all: remaining.includes('--all'),
+    tier0: remaining.includes('--tier0'),
+    tier2: remaining.includes('--tier2'),
     react: isReact || targetOption === 'react',
+    vue: isVue || targetOption === 'vue',
+    svelte: isSvelte || targetOption === 'svelte',
     html: isHtml || targetOption === 'html' || targetOption === 'vanilla',
     rails: isRails || targetOption === 'rails',
+    ts: remaining.includes('--ts') ? true : remaining.includes('--js') ? false : hasTsConfig,
     path: null
   };
 

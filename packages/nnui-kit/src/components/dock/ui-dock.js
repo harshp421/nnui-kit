@@ -85,11 +85,12 @@ export class UiDock extends BaseLightElement {
       const isMarkedActive =
         item.hasAttribute('active') ||
         item.getAttribute('data-active') === 'true' ||
-        item.getAttribute('aria-selected') === 'true';
+        item.getAttribute('data-state') === 'active' ||
+        item.getAttribute('aria-selected') === 'true' ||
+        item.getAttribute('aria-current') === 'page';
 
       if (isMarkedActive && !hasActive) {
         this.setAttributeSafe(item, 'data-active', 'true');
-        this.setAttributeSafe(item, 'aria-selected', 'true');
         this._activeIndex = idx;
         hasActive = true;
       }

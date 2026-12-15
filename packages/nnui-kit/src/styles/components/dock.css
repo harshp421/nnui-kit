@@ -1,0 +1,181 @@
+@layer ui.components {
+/* =========================================================================
+     Dock Component (<ui-dock>, <nnui-dock>)
+     ========================================================================= */
+  ui-dock,
+  nnui-dock,
+  [data-ui="dock"] {
+    position: fixed;
+    bottom: 1.25rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0.55rem;
+    background: rgba(18, 22, 30, 0.88);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: var(--ui-radius-full, 9999px);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.15), 0 20px 40px -10px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 0, 0, 0.5);
+    user-select: none;
+    z-index: 100;
+  }
+
+:root:not([data-theme="dark"]) ui-dock,
+  :root:not([data-theme="dark"]) nnui-dock {
+    background: rgba(255, 255, 255, 0.88);
+    border-color: rgba(0, 0, 0, 0.08);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.9), 0 16px 36px -6px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.04);
+  }
+
+ui-dock [data-part="item"][data-state="active"],
+  nnui-dock [data-part="item"][data-state="active"],
+  ui-dock [data-part="item"][aria-current="page"],
+  nnui-dock [data-part="item"][aria-current="page"],
+  :root:not([data-theme="dark"]) ui-dock [data-part="item"][data-state="active"],
+  :root:not([data-theme="dark"]) nnui-dock [data-part="item"][data-state="active"],
+  :root:not([data-theme="dark"]) ui-dock [data-part="item"][aria-current="page"],
+  :root:not([data-theme="dark"]) nnui-dock [data-part="item"][aria-current="page"] {
+    background: var(--ui-color-brand-600);
+    color: #ffffff !important;
+  }
+
+ui-dock[position="inline"],
+  nnui-dock[position="inline"],
+  ui-dock[position="static"],
+  nnui-dock[position="static"] {
+    position: relative;
+    bottom: auto;
+    left: auto;
+    transform: none;
+  }
+
+ui-dock[position="floating-bottom"],
+  nnui-dock[position="floating-bottom"] {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+ui-dock [data-part="item"],
+  nnui-dock [data-part="item"] {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 56px;
+    height: 50px;
+    padding: 6px 14px;
+    border-radius: var(--ui-radius-full, 9999px);
+    background: transparent;
+    color: #94a3b8;
+    border: 1px solid transparent;
+    cursor: pointer;
+    outline: none;
+    text-decoration: none;
+    transform-origin: bottom center;
+    transform: scale(var(--dock-scale, 1)) translateY(var(--dock-translate-y, 0px));
+    transition: transform var(--ui-transition-spring-snappy, 350ms cubic-bezier(0.16, 1, 0.3, 1)), background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+  }
+
+:root:not([data-theme="dark"]) ui-dock [data-part="item"] {
+    color: #64748b;
+  }
+
+/* Active Pill Capsule (Apple / Revolut Navigation Style) */
+  ui-dock [data-part="item"][data-active="true"],
+  ui-dock [data-part="item"][aria-selected="true"],
+  ui-dock [data-part="item"].is-active,
+  nnui-dock [data-part="item"][data-active="true"],
+  nnui-dock [data-part="item"][aria-selected="true"],
+  nnui-dock [data-part="item"].is-active {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25), 0 2px 10px rgba(0, 0, 0, 0.35);
+  }
+
+:root:not([data-theme="dark"]) ui-dock [data-part="item"][data-active="true"],
+  :root:not([data-theme="dark"]) ui-dock [data-part="item"][aria-selected="true"],
+  :root:not([data-theme="dark"]) ui-dock [data-part="item"].is-active {
+    background: var(--ui-color-brand-600);
+    color: #ffffff !important;
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2), 0 2px 10px rgba(0, 0, 0, 0.15);
+  }
+
+/* Hover state when not active */
+  ui-dock [data-part="item"]:hover:not([data-active="true"]):not([data-state="active"]):not([aria-current="page"]),
+  nnui-dock [data-part="item"]:hover:not([data-active="true"]):not([data-state="active"]):not([aria-current="page"]) {
+    background: rgba(255, 255, 255, 0.06);
+    color: #f8fafc;
+  }
+
+:root:not([data-theme="dark"]) ui-dock [data-part="item"]:hover:not([data-active="true"]):not([data-state="active"]):not([aria-current="page"]) {
+    background: rgba(0, 0, 0, 0.04);
+    color: #0f172a;
+  }
+
+ui-dock [data-part="item"]:focus-visible,
+  nnui-dock [data-part="item"]:focus-visible {
+    border-color: var(--ui-border-focus);
+    box-shadow: 0 0 0 2px var(--ui-focus-ring);
+  }
+
+/* Dock Item Icons */
+  ui-dock [data-part="item"]>svg,
+  ui-dock [data-part="icon"],
+  nnui-dock [data-part="item"]>svg,
+  nnui-dock [data-part="icon"] {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform var(--ui-transition-fast);
+  }
+
+/* Dock Item Label */
+  ui-dock [data-part="label"],
+  nnui-dock [data-part="label"] {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+/* Tooltip for icon-only variant */
+  ui-dock [data-part="tooltip"],
+  nnui-dock [data-part="tooltip"] {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%) translateY(4px);
+    opacity: 0;
+    pointer-events: none;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-bg-surface-elevated, #151b27);
+    color: var(--ui-text-primary, #ffffff);
+    border: 1px solid var(--ui-border-default);
+    box-shadow: var(--ui-shadow-md);
+    transition: opacity var(--ui-transition-fast), transform var(--ui-transition-fast);
+    z-index: 10;
+  }
+
+ui-dock [data-part="item"]:hover [data-part="tooltip"],
+  ui-dock [data-part="item"]:focus-visible [data-part="tooltip"] {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}

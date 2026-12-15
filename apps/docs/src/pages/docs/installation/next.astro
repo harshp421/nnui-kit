@@ -120,8 +120,8 @@ cd my-app</code></pre>
               </div>
               <pre><code>import type &#123; Metadata &#125; from 'next'
 
-// 1. Import NNUI design tokens (CSS variables & cascade layers)
-import 'nnuikit/tokens/theme.css'
+// 1. Import NNUI master stylesheet (design tokens + all component styles)
+import 'nnuikit/css'
 
 // 2. Global app styling
 import './globals.css'
@@ -193,7 +193,7 @@ export default function Home() &#123;
       &lt;Card style=&#123;&#123; width: '100%', maxWidth: '440px', padding: '2rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' &#125;&#125;&gt;
         &lt;div style=&#123;&#123; display: 'flex', justifyContent: 'space-between', alignItems: 'center' &#125;&#125;&gt;
           &lt;h1 style=&#123;&#123; margin: 0, fontSize: '1.35rem', fontWeight: 700 &#125;&#125;&gt;Next.js + NNUI-KIT&lt;/h1&gt;
-          &lt;Badge variant="primary"&gt;App Router&lt;/Badge&gt;
+          &lt;Badge variant="info"&gt;App Router&lt;/Badge&gt;
         &lt;/div&gt;
 
         &lt;p style=&#123;&#123; margin: 0, color: 'var(--ui-text-secondary, #a1a1aa)', fontSize: '0.875rem' &#125;&#125;&gt;

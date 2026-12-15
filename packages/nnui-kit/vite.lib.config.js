@@ -11,20 +11,23 @@ export default defineConfig({
         index: resolve(__dirname, 'src/index.js'),
         client: resolve(__dirname, 'src/client.js'),
         react: resolve(__dirname, 'src/react.js'),
+        core: resolve(__dirname, 'src/core.js'),
+        tier0: resolve(__dirname, 'src/tier0.js'),
+        vue: resolve(__dirname, 'src/vue.js'),
       },
       name: 'NNUI',
       fileName: (format, entryName) => (format === 'es' ? `${entryName}.js` : `${entryName}.cjs`),
       formats: ['es', 'cjs'],
     },
     rollupOptions: {
-      external: ['react', 'react-dom'],
+      external: ['react', 'react-dom', 'vue'],
       output: {
         globals: {
           react: 'React',
           'react-dom': 'ReactDOM',
         },
         banner: (chunk) => {
-          if (chunk.name === 'react') return "'use client';\n";
+          if (chunk.name === 'react' || chunk.name === 'tier0') return "'use client';\n";
           return '';
         },
         assetFileNames: (assetInfo) => {
@@ -50,6 +53,22 @@ export default defineConfig({
           copyFileSync(
             resolve(__dirname, 'src/types/react.d.ts'),
             resolve(__dirname, 'dist/react.d.ts')
+          );
+          copyFileSync(
+            resolve(__dirname, 'src/types/react.d.ts'),
+            resolve(__dirname, 'dist/tier0.d.ts')
+          );
+          copyFileSync(
+            resolve(__dirname, 'src/types/svelte.d.ts'),
+            resolve(__dirname, 'dist/svelte.d.ts')
+          );
+          copyFileSync(
+            resolve(__dirname, 'src/types/vue.d.ts'),
+            resolve(__dirname, 'dist/vue.d.ts')
+          );
+          copyFileSync(
+            resolve(__dirname, 'src/types/css.d.ts'),
+            resolve(__dirname, 'dist/css.d.ts')
           );
           if (existsSync(resolve(__dirname, 'vscode.html-data.json'))) {
             copyFileSync(

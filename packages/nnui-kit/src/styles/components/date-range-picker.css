@@ -1,0 +1,20 @@
+@layer ui.components {
+/* =========================================================================
+     Date Range Picker (<ui-date-range-picker>, <nnui-date-range-picker>)
+     ========================================================================= */
+  ui-date-range-picker,
+  nnui-date-range-picker,
+  [data-ui="date-range-picker"] {
+    display: inline-block;
+    position: relative;
+    width: 100%;
+  }
+
+.ui-date-range-trigger:focus-visible,
+  ui-date-range-picker[open] .ui-date-range-trigger,
+  [data-ui="date-range-picker"][open] .ui-date-range-trigger {
+    border-color: var(--ui-border-focus);
+    box-shadow: 0 0 0 2px var(--ui-focus-ring);
+    outline: none;
+  }
+}

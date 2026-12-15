@@ -1,0 +1,31 @@
+@layer ui.components {
+/* =========================================================================
+     25. FILE UPLOAD & DROPZONE
+     ========================================================================= */
+  ui-file-upload,
+  nnui-file-upload {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    width: 100%;
+  }
+
+ui-file-upload [data-part="dropzone"],
+  nnui-file-upload [data-part="dropzone"] {
+    border: 2px dashed var(--ui-border-default, #27272a);
+    border-radius: var(--ui-radius-lg, 8px);
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    background: var(--ui-bg-subtle, #18181b);
+    cursor: pointer;
+    transition: all var(--ui-transition-fast, 150ms ease);
+  }
+
+ui-file-upload [data-part="dropzone"]:hover,
+  ui-file-upload [data-part="dropzone"][data-dragging="true"],
+  nnui-file-upload [data-part="dropzone"]:hover,
+  nnui-file-upload [data-part="dropzone"][data-dragging="true"] {
+    border-color: var(--ui-border-focus);
+    background: color-mix(in srgb, var(--ui-color-brand-500) 6%, transparent);
+  }
+}

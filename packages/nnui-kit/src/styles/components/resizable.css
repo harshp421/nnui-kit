@@ -1,0 +1,64 @@
+@layer ui.components {
+/* =========================================================================
+     24. RESIZABLE SPLIT PANES
+     ========================================================================= */
+  ui-resizable,
+  nnui-resizable {
+    display: flex;
+    border: 1px solid var(--ui-border-default, #27272a);
+    border-radius: var(--ui-radius-lg, 8px);
+    overflow: hidden;
+    background: var(--ui-bg-surface, #121214);
+    min-height: 200px;
+  }
+
+ui-resizable [data-part="pane"],
+  nnui-resizable [data-part="pane"],
+  ui-resizable [data-part="panel"],
+  nnui-resizable [data-part="panel"] {
+    overflow: auto;
+    padding: 1rem;
+    box-sizing: border-box;
+  }
+
+ui-resizable[data-orientation="horizontal"] [data-part="handle"]::after,
+  nnui-resizable[data-orientation="horizontal"] [data-part="handle"]::after {
+    content: '';
+    width: 3px;
+    height: 28px;
+    border-radius: 9999px;
+    background: var(--ui-text-muted);
+    opacity: 0.6;
+  }
+
+ui-resizable [data-part="handle"],
+  nnui-resizable [data-part="handle"] {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--ui-border-default, #27272a);
+    transition: background var(--ui-transition-fast, 150ms);
+    user-select: none;
+    z-index: 5;
+  }
+
+ui-resizable[data-orientation="horizontal"] [data-part="handle"],
+  nnui-resizable[data-orientation="horizontal"] [data-part="handle"] {
+    width: 6px;
+    cursor: col-resize;
+  }
+
+ui-resizable[data-orientation="vertical"] [data-part="handle"],
+  nnui-resizable[data-orientation="vertical"] [data-part="handle"] {
+    height: 6px;
+    cursor: row-resize;
+  }
+
+ui-resizable [data-part="handle"]:hover,
+  ui-resizable [data-part="handle"][data-dragging="true"],
+  nnui-resizable [data-part="handle"]:hover,
+  nnui-resizable [data-part="handle"][data-dragging="true"] {
+    background: var(--ui-color-brand-500);
+  }
+}

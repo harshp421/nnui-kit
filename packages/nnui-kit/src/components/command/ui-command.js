@@ -257,8 +257,18 @@ export class UiCommand extends BaseLightElement {
     }
   }
 
-  open() {
-    this.showModal();
+  get open() {
+    return this._isOpen || (this._dialog && this._dialog.open) || this.hasAttribute('open');
+  }
+
+  set open(val) {
+    if (val) {
+      this.setAttributeSafe(this, 'open', '');
+      if (this._initialized && !this._isOpen) this.showModal();
+    } else {
+      this.removeAttributeSafe(this, 'open');
+      if (this._initialized && this._isOpen) this.close();
+    }
   }
 
   close() {

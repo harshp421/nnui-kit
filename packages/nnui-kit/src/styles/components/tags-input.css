@@ -1,0 +1,41 @@
+@layer ui.components {
+/* =========================================================================
+     Tags Input (<ui-tags-input>, <nnui-tags-input>)
+     ========================================================================= */
+  ui-tags-input,
+  nnui-tags-input,
+  [data-ui="tags-input"] {
+    display: block;
+    width: 100%;
+  }
+
+.ui-tags-input-container {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: var(--ui-height-md);
+    padding: 0.3rem 0.5rem;
+    border: 1px solid var(--ui-border-default);
+    border-radius: var(--ui-radius-md);
+    background: var(--ui-bg-surface);
+    cursor: text;
+    transition: all var(--ui-transition-fast);
+  }
+
+.ui-tags-input-container:focus-within {
+    border-color: var(--ui-border-focus);
+    box-shadow: 0 0 0 2px var(--ui-focus-ring);
+  }
+
+.ui-tags-input-field {
+    flex: 1;
+    min-width: 80px;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 0.875rem;
+    color: var(--ui-text-primary);
+    padding: 0.2rem 0.25rem;
+  }
+}

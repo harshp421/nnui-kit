@@ -119,8 +119,8 @@ cd my-app</code></pre>
                 <span>svelte</span>
               </div>
               <pre><code>&lt;script&gt;
-  // 1. Import NNUI design tokens (CSS variables & cascade layers)
-  import 'nnuikit/tokens/theme.css';
+  // 1. Import NNUI master stylesheet (design tokens + all component styles)
+  import 'nnuikit/css';
   import &#123; onMount &#125; from 'svelte';
 
   // 2. Hydrate Light-DOM client runtime in the browser

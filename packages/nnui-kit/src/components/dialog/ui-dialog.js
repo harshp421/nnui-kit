@@ -132,13 +132,15 @@ export class UiDialog extends BaseLightElement {
 
     // 5. Native cancel event (Esc key)
     this.listen(this._dialog, 'cancel', (e) => {
+      if (e.target !== this._dialog) return;
       this.removeAttribute('open');
       this.dispatch('close', { reason: 'escape' });
       this._restoreFocus();
     });
 
     // 6. Native close event
-    this.listen(this._dialog, 'close', () => {
+    this.listen(this._dialog, 'close', (e) => {
+      if (e.target !== this._dialog) return;
       this.removeAttribute('open');
       this.dispatch('close', { reason: 'api' });
       this._restoreFocus();

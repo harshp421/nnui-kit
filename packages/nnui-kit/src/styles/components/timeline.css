@@ -1,0 +1,223 @@
+@layer ui.components {
+/* =========================================================================
+     Timeline Component (<ui-timeline>, <nnui-timeline>)
+     ========================================================================= */
+  ui-timeline,
+  nnui-timeline,
+  [data-ui="timeline"] {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    padding: 0.5rem 0;
+    margin: 0;
+    list-style: none;
+    gap: 0;
+    width: 100%;
+  }
+
+ui-timeline[orientation="horizontal"],
+  nnui-timeline[orientation="horizontal"] {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+
+ui-timeline [data-part="item"],
+  nnui-timeline [data-part="item"] {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    padding-left: 2.75rem;
+    padding-bottom: 2rem;
+    min-height: 84px;
+  }
+
+ui-timeline [data-part="marker"],
+  nnui-timeline [data-part="marker"] {
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+
+ui-timeline [data-part="item"]:last-child {
+    padding-bottom: 0;
+  }
+
+/* Connecting vertical line */
+  ui-timeline [data-part="connector"],
+  nnui-timeline [data-part="connector"] {
+    position: absolute;
+    top: 34px;
+    left: 14px;
+    bottom: -6px;
+    width: 2px;
+    background: rgba(255, 255, 255, 0.12);
+    z-index: 1;
+  }
+
+:root:not([data-theme="dark"]) ui-timeline [data-part="connector"] {
+    background: #e2e8f0;
+  }
+
+ui-timeline [data-part="item"]:last-child [data-part="connector"] {
+    display: none;
+  }
+
+/* Connecting line gradients between steps */
+  ui-timeline [data-part="item"][data-status="completed"] [data-part="connector"] {
+    background: linear-gradient(to bottom, #10b981 0%, #f97316 100%);
+  }
+
+ui-timeline [data-part="item"][data-status="active"] [data-part="connector"] {
+    background: linear-gradient(to bottom, #f97316 0%, rgba(255, 255, 255, 0.12) 100%);
+  }
+
+/* Timeline Marker (Beacon / Badge) */
+  ui-timeline [data-part="marker"],
+  nnui-timeline [data-part="marker"] {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 2;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #11151f;
+    border: 2px solid rgba(255, 255, 255, 0.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    transition: all var(--ui-transition-spring-snappy, 350ms cubic-bezier(0.16, 1, 0.3, 1));
+  }
+
+:root:not([data-theme="dark"]) ui-timeline [data-part="marker"] {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+  }
+
+/* Completed Status: Emerald Aura with Checkmark */
+  ui-timeline [data-part="item"][data-status="completed"] [data-part="marker"] {
+    background: #10b981;
+    border: none;
+    color: #ffffff;
+    box-shadow: 0 0 16px rgba(16, 185, 129, 0.55), 0 0 4px rgba(16, 185, 129, 0.8);
+  }
+
+ui-timeline [data-part="item"][data-status="completed"] [data-part="marker"]::after {
+    content: "✓";
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1;
+    color: #ffffff;
+  }
+
+/* Active Status: Glowing Luminous Orange Beacon with Pulse */
+  ui-timeline [data-part="item"][data-status="active"] [data-part="marker"] {
+    background: #f97316;
+    border: 3px solid #ffffff;
+    box-shadow: 0 0 18px rgba(249, 115, 22, 0.75), 0 0 6px rgba(249, 115, 22, 0.9);
+    animation: ui-timeline-beacon-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+@keyframes ui-timeline-beacon-pulse {
+    0% {
+      box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.6), 0 0 16px rgba(249, 115, 22, 0.75);
+    }
+
+    60% {
+      box-shadow: 0 0 0 10px transparent, 0 0 22px rgba(249, 115, 22, 0.4);
+    }
+
+    100% {
+      box-shadow: 0 0 0 0 transparent, 0 0 16px rgba(249, 115, 22, 0.75);
+    }
+  }
+
+/* Timeline Card Content */
+  ui-timeline [data-part="content"],
+  nnui-timeline [data-part="content"] {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1.15rem 1.35rem;
+    border-radius: 14px;
+    background: rgba(18, 22, 31, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.45);
+    transition: transform var(--ui-transition-spring-snappy, 350ms cubic-bezier(0.16, 1, 0.3, 1)), border-color 200ms ease;
+  }
+
+:root:not([data-theme="dark"]) ui-timeline [data-part="content"] {
+    background: #ffffff;
+    border-color: #e2e8f0;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+  }
+
+ui-timeline [data-part="item"]:hover [data-part="content"] {
+    border-color: rgba(255, 255, 255, 0.18);
+    transform: translateX(3px);
+  }
+
+:root:not([data-theme="dark"]) ui-timeline [data-part="item"]:hover [data-part="content"] {
+    border-color: #cbd5e1;
+  }
+
+/* Monospace Time Tag Badge */
+  ui-timeline [data-part="time"],
+  nnui-timeline [data-part="time"] {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    padding: 0.2rem 0.65rem;
+    border-radius: var(--ui-radius-full, 9999px);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    font-family: var(--ui-font-mono, monospace);
+    font-size: 0.7rem;
+    font-weight: 500;
+    color: #94a3b8;
+    letter-spacing: 0.04em;
+    margin-bottom: 0.25rem;
+    line-height: 1;
+  }
+
+:root:not([data-theme="dark"]) ui-timeline [data-part="time"] {
+    background: #f1f5f9;
+    border-color: #e2e8f0;
+    color: #475569;
+  }
+
+/* Step Title */
+  ui-timeline [data-part="title"],
+  nnui-timeline [data-part="title"] {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #ffffff;
+    margin: 0;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+  }
+
+:root:not([data-theme="dark"]) ui-timeline [data-part="title"] {
+    color: #0f172a;
+  }
+
+/* Step Description */
+  ui-timeline [data-part="description"],
+  nnui-timeline [data-part="description"] {
+    font-size: 0.875rem;
+    color: #94a3b8;
+    line-height: 1.5;
+    margin: 0;
+  }
+
+:root:not([data-theme="dark"]) ui-timeline [data-part="description"] {
+    color: #64748b;
+  }
+}

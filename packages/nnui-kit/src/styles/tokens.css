@@ -150,9 +150,9 @@
     --ui-text-muted: #64748b;
     --ui-text-inverted: #090a0f;
 
-    --ui-border-subtle: rgba(255, 255, 255, 0.06);
-    --ui-border-default: rgba(255, 255, 255, 0.10);
-    --ui-border-strong: rgba(255, 255, 255, 0.18);
+    --ui-border-subtle: rgba(255, 255, 255, 0.10);
+    --ui-border-default: rgba(255, 255, 255, 0.22);
+    --ui-border-strong: rgba(255, 255, 255, 0.30);
     --ui-border-focus: #38bdf8;
     --ui-focus-ring: color-mix(in srgb, #38bdf8 30%, transparent);
 

@@ -1,0 +1,142 @@
+@layer ui.components {
+/* =========================================================================
+     21. SEGMENTED CONTROL / TOGGLE GROUP
+     ========================================================================= */
+  ui-segmented-control,
+  nnui-segmented-control {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    background: var(--ui-bg-subtle, #f4f4f5);
+    padding: 3px;
+    border-radius: var(--ui-radius-lg, 8px);
+    border: 1px solid var(--ui-border-default, #e4e4e7);
+    user-select: none;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
+  }
+
+:root[data-theme="dark"] ui-segmented-control,
+  :root[data-theme="dark"] nnui-segmented-control,
+  [data-theme="dark"] ui-segmented-control,
+  [data-theme="dark"] nnui-segmented-control,
+  .dark ui-segmented-control,
+  .dark nnui-segmented-control {
+    background: var(--ui-bg-subtle, #18181b);
+    border-color: var(--ui-border-default, #27272a);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+  }
+
+ui-segmented-control [data-part="segment"],
+  nnui-segmented-control [data-part="segment"],
+  ui-segmented-control [data-part="item"],
+  nnui-segmented-control [data-part="item"] {
+    position: relative;
+    z-index: 2;
+    background: transparent;
+    border: none;
+    outline: none;
+    padding: 0.4rem 0.9rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--ui-text-secondary, #52525b);
+    cursor: pointer;
+    border-radius: calc(var(--ui-radius-lg, 8px) - 3px);
+    transition: color var(--ui-transition-fast, 150ms ease);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    text-align: center;
+  }
+
+ui-segmented-control [data-part="segment"]:hover:not([disabled]),
+  nnui-segmented-control [data-part="segment"]:hover:not([disabled]),
+  ui-segmented-control [data-part="item"]:hover:not([disabled]),
+  nnui-segmented-control [data-part="item"]:hover:not([disabled]) {
+    color: var(--ui-text-primary, #09090b);
+  }
+
+ui-segmented-control [data-part="segment"][data-state="checked"],
+  nnui-segmented-control [data-part="segment"][data-state="checked"],
+  ui-segmented-control [data-part="item"][data-state="checked"],
+  nnui-segmented-control [data-part="item"][data-state="checked"] {
+    color: var(--ui-text-primary, #09090b);
+    font-weight: 600;
+  }
+
+:root[data-theme="dark"] ui-segmented-control [data-part="segment"],
+  :root[data-theme="dark"] nnui-segmented-control [data-part="segment"],
+  [data-theme="dark"] ui-segmented-control [data-part="segment"],
+  [data-theme="dark"] nnui-segmented-control [data-part="segment"],
+  .dark ui-segmented-control [data-part="segment"],
+  .dark nnui-segmented-control [data-part="segment"],
+  :root[data-theme="dark"] ui-segmented-control [data-part="item"],
+  :root[data-theme="dark"] nnui-segmented-control [data-part="item"],
+  [data-theme="dark"] ui-segmented-control [data-part="item"],
+  [data-theme="dark"] nnui-segmented-control [data-part="item"],
+  .dark ui-segmented-control [data-part="item"],
+  .dark nnui-segmented-control [data-part="item"] {
+    color: var(--ui-text-secondary, #a1a1aa);
+  }
+
+:root[data-theme="dark"] ui-segmented-control [data-part="segment"]:hover:not([disabled]),
+  :root[data-theme="dark"] nnui-segmented-control [data-part="segment"]:hover:not([disabled]),
+  [data-theme="dark"] ui-segmented-control [data-part="segment"]:hover:not([disabled]),
+  [data-theme="dark"] nnui-segmented-control [data-part="segment"]:hover:not([disabled]),
+  .dark ui-segmented-control [data-part="segment"]:hover:not([disabled]),
+  .dark nnui-segmented-control [data-part="segment"]:hover:not([disabled]) {
+    color: #ffffff;
+  }
+
+:root[data-theme="dark"] ui-segmented-control [data-part="segment"][data-state="checked"],
+  :root[data-theme="dark"] nnui-segmented-control [data-part="segment"][data-state="checked"],
+  [data-theme="dark"] ui-segmented-control [data-part="segment"][data-state="checked"],
+  [data-theme="dark"] nnui-segmented-control [data-part="segment"][data-state="checked"],
+  .dark ui-segmented-control [data-part="segment"][data-state="checked"],
+  .dark nnui-segmented-control [data-part="segment"][data-state="checked"],
+  :root[data-theme="dark"] ui-segmented-control [data-part="item"][data-state="checked"],
+  :root[data-theme="dark"] nnui-segmented-control [data-part="item"][data-state="checked"],
+  [data-theme="dark"] ui-segmented-control [data-part="item"][data-state="checked"],
+  [data-theme="dark"] nnui-segmented-control [data-part="item"][data-state="checked"],
+  .dark ui-segmented-control [data-part="item"][data-state="checked"],
+  .dark nnui-segmented-control [data-part="item"][data-state="checked"] {
+    color: #ffffff;
+    font-weight: 600;
+  }
+
+/* Subtle dividers between unselected adjacent segments */
+  ui-segmented-control [data-part="segment"]:not(:last-child)::after,
+  nnui-segmented-control [data-part="segment"]:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 25%;
+    height: 50%;
+    width: 1px;
+    background: var(--ui-border-default, #e4e4e7);
+    transition: opacity var(--ui-transition-fast, 150ms ease);
+    pointer-events: none;
+  }
+
+ui-segmented-control [data-part="segment"][data-state="checked"]::after,
+  nnui-segmented-control [data-part="segment"][data-state="checked"]::after,
+  ui-segmented-control [data-part="segment"]:has(+ [data-state="checked"])::after,
+  nnui-segmented-control [data-part="segment"]:has(+ [data-state="checked"])::after {
+    opacity: 0;
+  }
+
+:root[data-theme="dark"] ui-segmented-control [data-part="segment"]:not(:last-child)::after,
+  :root[data-theme="dark"] nnui-segmented-control [data-part="segment"]:not(:last-child)::after,
+  [data-theme="dark"] ui-segmented-control [data-part="segment"]:not(:last-child)::after,
+  [data-theme="dark"] nnui-segmented-control [data-part="segment"]:not(:last-child)::after,
+  .dark ui-segmented-control [data-part="segment"]:not(:last-child)::after,
+  .dark nnui-segmented-control [data-part="segment"]:not(:last-child)::after {
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+ui-segmented-control [data-part="segment"]:focus-visible,
+  nnui-segmented-control [data-part="segment"]:focus-visible {
+    outline: 2px solid var(--ui-border-focus);
+    outline-offset: 1px;
+  }
+}

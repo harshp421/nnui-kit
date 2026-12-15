@@ -26,7 +26,26 @@ bun add nnuikit
 
 ### Choose Your Import Mode
 
-NNUI-KIT offers 3 dedicated entrypoints tailored to your exact application runtime:
+NNUI-KIT supports both **Modular Pay-As-You-Go** (smallest bundle size) and **All-in-One** entrypoints:
+
+#### Recommended: Modular Tier 0 + On-Demand Tier 2 (Smallest Bundle)
+Import `nnuikit/css/base` (`7.54 kB` gzip) once at your app root, then import only the Tier 2 components you use (each self-imports its own scoped CSS):
+
+```javascript
+// main.tsx / main.ts
+import 'nnuikit/css/base';
+
+// React Tier 0 + single Tier 2 component (~4 kB gzip):
+import { Button, Card, Input } from 'nnuikit/tier0';
+import { Tabs } from 'nnuikit/react/tabs';
+
+// Vue 3 Tier 0 + single Tier 2 component:
+import { Button, Card, Input } from 'nnuikit/vue';
+import 'nnuikit/components/tabs'; // self-imports tabs.css
+
+// Svelte 5 / HTMX / Vanilla:
+import 'nnuikit/components/tabs';
+```
 
 #### A. SSR & Full-Stack Frameworks (Next.js App Router, Remix, Nuxt, SvelteKit)
 Safely no-ops in Node.js server pre-rendering (zero `ReferenceError: HTMLElement is not defined`) and automatically upgrades custom elements during client hydration:
@@ -170,7 +189,7 @@ You can copy `theme.css` directly into your application (e.g. `app/globals.css`,
 
 ---
 
-## 3. NNUI CLI & Component Registry (`npx nnui`)
+## 3. NNUI CLI & Component Registry (`npx nnuikit`)
 
 Just like shadcn/ui, you can copy components directly into your project codebase or install individual pieces using the official CLI:
 
@@ -187,7 +206,7 @@ npx nnuikit add data-grid stepper combobox toast
 
 ---
 
-## 3. Complete 40-Component Directory
+## 4. Complete 51-Component Directory
 
 ### Tier 0: Pure Semantic Primitives (12 Zero-JS Controls)
 Styled via `@layer ui.base` with instant first-paint performance and zero JavaScript overhead:

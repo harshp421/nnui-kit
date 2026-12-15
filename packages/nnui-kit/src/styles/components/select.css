@@ -1,0 +1,85 @@
+@layer ui.components {
+/* Select Component (ElementInternals Form Associated) */
+  ui-select,
+  nnui-select,
+  [data-ui="select"] {
+    position: relative;
+    display: inline-block;
+    width: 100%;
+    z-index: 10;
+
+    &[open],
+    &:focus-within,
+    &:has([data-state="open"]) {
+      z-index: 100;
+    }
+
+    [data-part="trigger"] {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.6rem 0.85rem;
+      font-size: var(--ui-font-size-sm);
+      border-radius: var(--ui-radius-md);
+      border: 1px solid var(--ui-border-default);
+      background-color: var(--ui-bg-surface);
+      color: var(--ui-text-primary);
+      cursor: pointer;
+      text-align: left;
+      outline: none;
+      transition: border-color var(--ui-transition-fast), box-shadow var(--ui-transition-fast);
+    }
+
+    [data-part="trigger"]:focus {
+      border-color: var(--ui-border-focus);
+      box-shadow: 0 0 0 1px var(--ui-border-focus), 0 0 0 3px var(--ui-focus-ring);
+    }
+
+    [data-part="listbox"] {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      max-height: 16rem;
+      overflow-y: auto;
+      background-color: var(--ui-bg-surface-elevated);
+      border: 1px solid var(--ui-border-default);
+      border-radius: var(--ui-radius-md);
+      box-shadow: var(--ui-shadow-popover);
+      padding: var(--ui-space-1);
+      margin: 0;
+      list-style: none;
+      z-index: 1000;
+      display: none;
+    }
+
+    [data-part="listbox"][data-state="open"] {
+      display: block;
+      animation: uiSlideDown 150ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    [data-part="option"] {
+      padding: 0.5rem 0.75rem;
+      border-radius: var(--ui-radius-sm);
+      font-size: var(--ui-font-size-sm);
+      color: var(--ui-text-primary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background-color var(--ui-transition-fast);
+    }
+
+    [data-part="option"]:hover,
+    [data-part="option"][data-focused="true"] {
+      background-color: var(--ui-bg-hover);
+    }
+
+    [data-part="option"][aria-selected="true"] {
+      background-color: color-mix(in srgb, var(--ui-color-brand-500) 14%, transparent);
+      color: var(--ui-text-primary);
+      font-weight: 600;
+    }
+  }
+}

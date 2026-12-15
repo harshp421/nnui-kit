@@ -1,0 +1,150 @@
+@layer ui.components {
+/* =========================================================================
+     Sheet / Drawer Component (<ui-sheet>, <nnui-sheet>)
+     ========================================================================= */
+  ui-sheet,
+  nnui-sheet,
+  [data-ui="sheet"] {
+    display: inline-block;
+  }
+
+ui-sheet dialog[data-part="dialog"],
+  nnui-sheet dialog[data-part="dialog"],
+  [data-ui="sheet"] dialog[data-part="dialog"] {
+    position: fixed;
+    margin: 0;
+    border: none;
+    background-color: var(--ui-bg-surface);
+    color: var(--ui-text-primary);
+    box-shadow: var(--ui-shadow-xl);
+    overflow-y: auto;
+    z-index: 1000;
+  }
+
+ui-sheet dialog[data-part="dialog"]::backdrop,
+  nnui-sheet dialog[data-part="dialog"]::backdrop,
+  [data-ui="sheet"] dialog[data-part="dialog"]::backdrop {
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+    animation: ui-fade-in 200ms ease;
+  }
+
+/* Sheet Side: Right (Default) */
+  ui-sheet[side="right"] dialog[data-part="dialog"],
+  ui-sheet:not([side]) dialog[data-part="dialog"],
+  nnui-sheet[side="right"] dialog[data-part="dialog"],
+  nnui-sheet:not([side]) dialog[data-part="dialog"] {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: auto;
+    height: 100vh;
+    max-height: 100vh;
+    width: 100%;
+    max-width: 440px;
+    border-left: 1px solid var(--ui-border-default);
+    animation: ui-sheet-slide-in-right var(--ui-transition-spring-gentle, 400ms cubic-bezier(0.16, 1, 0.3, 1));
+  }
+
+ui-sheet[side="right"][data-closing="true"] dialog[data-part="dialog"],
+  ui-sheet:not([side])[data-closing="true"] dialog[data-part="dialog"] {
+    animation: ui-sheet-slide-out-right 200ms ease forwards;
+  }
+
+/* Sheet Side: Left */
+  ui-sheet[side="left"] dialog[data-part="dialog"],
+  nnui-sheet[side="left"] dialog[data-part="dialog"] {
+    top: 0;
+    left: 0;
+    bottom: 0;
+    right: auto;
+    height: 100vh;
+    max-height: 100vh;
+    width: 100%;
+    max-width: 440px;
+    border-right: 1px solid var(--ui-border-default);
+    animation: ui-sheet-slide-in-left var(--ui-transition-spring-gentle, 400ms cubic-bezier(0.16, 1, 0.3, 1));
+  }
+
+ui-sheet[side="left"][data-closing="true"] dialog[data-part="dialog"] {
+    animation: ui-sheet-slide-out-left 200ms ease forwards;
+  }
+
+/* Sheet Side: Bottom */
+  ui-sheet[side="bottom"] dialog[data-part="dialog"],
+  nnui-sheet[side="bottom"] dialog[data-part="dialog"] {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100vw;
+    max-height: 80vh;
+    border-top: 1px solid var(--ui-border-default);
+    border-radius: var(--ui-radius-lg) var(--ui-radius-lg) 0 0;
+    animation: ui-sheet-slide-in-bottom var(--ui-transition-spring-gentle, 400ms cubic-bezier(0.16, 1, 0.3, 1));
+  }
+
+ui-sheet[side="bottom"][data-closing="true"] dialog[data-part="dialog"] {
+    animation: ui-sheet-slide-out-bottom 200ms ease forwards;
+  }
+
+@keyframes ui-sheet-slide-in-right {
+    from {
+      transform: translateX(100%);
+    }
+
+    to {
+      transform: translateX(0);
+    }
+  }
+
+@keyframes ui-sheet-slide-out-right {
+    from {
+      transform: translateX(0);
+    }
+
+    to {
+      transform: translateX(100%);
+    }
+  }
+
+@keyframes ui-sheet-slide-in-left {
+    from {
+      transform: translateX(-100%);
+    }
+
+    to {
+      transform: translateX(0);
+    }
+  }
+
+@keyframes ui-sheet-slide-out-left {
+    from {
+      transform: translateX(0);
+    }
+
+    to {
+      transform: translateX(-100%);
+    }
+  }
+
+@keyframes ui-sheet-slide-in-bottom {
+    from {
+      transform: translateY(100%);
+    }
+
+    to {
+      transform: translateY(0);
+    }
+  }
+
+@keyframes ui-sheet-slide-out-bottom {
+    from {
+      transform: translateY(0);
+    }
+
+    to {
+      transform: translateY(100%);
+    }
+  }
+}

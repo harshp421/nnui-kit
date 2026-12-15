@@ -93,11 +93,15 @@ export class UiStepper extends BaseLightElement {
   }
 
   _getSteps() {
-    return Array.from(this.querySelectorAll('[data-part="step"]'));
+    return Array.from(this.querySelectorAll('[data-part="step"]')).filter(
+      (el) => el.closest('ui-stepper, nnui-stepper') === this
+    );
   }
 
   _getPanels() {
-    return Array.from(this.querySelectorAll('[data-part="panel"]'));
+    return Array.from(this.querySelectorAll('[data-part="panel"]')).filter(
+      (el) => el.closest('ui-stepper, nnui-stepper') === this
+    );
   }
 
   _setupStructure() {
@@ -110,6 +114,13 @@ export class UiStepper extends BaseLightElement {
     steps.forEach((step, idx) => {
       const stepNum = parseInt(step.getAttribute('data-step'), 10) || (idx + 1);
       step.setAttribute('data-step', String(stepNum));
+
+      if (!step.querySelector('[data-part="indicator"]')) {
+        const indicator = document.createElement('span');
+        indicator.setAttribute('data-part', 'indicator');
+        indicator.textContent = String(stepNum);
+        step.prepend(indicator);
+      }
 
       const trigger = step.querySelector('[data-part="trigger"]') || step;
       if (trigger.tagName.toLowerCase() === 'button' || step === trigger) {
@@ -176,8 +187,9 @@ export class UiStepper extends BaseLightElement {
       }
     });
 
-    panels.forEach((panel) => {
-      const panelStep = parseInt(panel.getAttribute('data-step'), 10);
+    panels.forEach((panel, idx) => {
+      const rawStep = panel.getAttribute('data-step') || panel.getAttribute('data-value');
+      const panelStep = rawStep ? parseInt(rawStep, 10) : (idx + 1);
       const isActive = panelStep === current;
 
       this.setAttributeSafe(panel, 'data-state', isActive ? 'active' : 'inactive');

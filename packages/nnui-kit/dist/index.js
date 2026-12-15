@@ -1,196 +1,9 @@
-var at = Object.defineProperty;
-var rt = (u, t, e) => t in u ? at(u, t, { enumerable: !0, configurable: !0, writable: !0, value: e }) : u[t] = e;
-var E = (u, t, e) => rt(u, typeof t != "symbol" ? t + "" : t, e);
-const U = typeof globalThis.HTMLElement < "u" ? globalThis.HTMLElement : class {
-};
-class A extends U {
-  constructor() {
-    super(), this._cleanups = [], this._initialized = !1, this._ensureSettersForGetters();
-  }
-  /**
-   * React 19 reconciler compatibility guard:
-   * React 19 checks `'prop' in element` and executes `element[prop] = value`.
-   * If a class prototype has a getter without a setter, JavaScript strict mode throws
-   * "TypeError: Cannot set property X of #<Element> which has only a getter".
-   * This guard automatically adds a reflecting setter if one was omitted on any subclass.
-   */
-  _ensureSettersForGetters() {
-    let t = Object.getPrototypeOf(this);
-    for (; t && t !== U.prototype && t !== Object.prototype; ) {
-      const e = Object.getOwnPropertyDescriptors(t);
-      for (const [i, s] of Object.entries(e))
-        s.get && !s.set && Object.defineProperty(t, i, {
-          get: s.get,
-          set(a) {
-            const r = i.replace(/[A-Z]/g, (n) => "-" + n.toLowerCase());
-            typeof a == "boolean" ? a ? this.setAttribute(r, "") : this.removeAttribute(r) : a != null ? this.setAttribute(r, String(a)) : this.removeAttribute(r);
-          },
-          configurable: !0,
-          enumerable: s.enumerable
-        });
-      t = Object.getPrototypeOf(t);
-    }
-  }
-  /**
-   * Forbid attachShadow to enforce unbroken accessibility trees.
-   */
-  attachShadow() {
-    throw new Error(
-      `[${this.tagName.toLowerCase()}] Shadow DOM is forbidden in this architecture to preserve native accessibility and form association.`
-    );
-  }
-  connectedCallback() {
-    this._initialized || (this.childElementCount === 0 ? queueMicrotask(() => {
-      !this.isConnected || this._initialized || (this.init(), this._initialized = !0);
-    }) : (this.init(), this._initialized = !0));
-  }
-  disconnectedCallback() {
-    this._cleanups.forEach((t) => {
-      try {
-        t();
-      } catch (e) {
-        console.error(e);
-      }
-    }), this._cleanups = [], this._initialized = !1, this.destroy();
-  }
-  /**
-   * Override in subclasses for initialization logic.
-   */
-  init() {
-  }
-  /**
-   * Override in subclasses for teardown logic.
-   */
-  destroy() {
-  }
-  /**
-   * Safe event listener that automatically unbinds on disconnectedCallback.
-   */
-  listen(t, e, i, s) {
-    t && (t.addEventListener(e, i, s), this._cleanups.push(() => {
-      t.removeEventListener(e, i, s);
-    }));
-  }
-  /**
-   * Standardized native lowercase event dispatcher.
-   */
-  dispatch(t, e = {}) {
-    var a, r;
-    const i = ((r = (a = this.ownerDocument) == null ? void 0 : a.defaultView) == null ? void 0 : r.CustomEvent) || typeof window < "u" && window.CustomEvent || CustomEvent, s = new i(t, {
-      bubbles: !0,
-      composed: !0,
-      cancelable: !0,
-      detail: e
-    });
-    return this.dispatchEvent(s);
-  }
-  dispatchCustomEvent(t, e = {}) {
-    return this.dispatch(t, e);
-  }
-  /**
-   * Helper to set attribute without triggering unnecessary DOM thrashing.
-   * Supports both (node, name, value) and (name, value) where node defaults to this.
-   */
-  setAttributeSafe(t, e, i) {
-    let s = this, a = t, r = e;
-    if (i !== void 0 && (s = t, a = e, r = i), !(!s || typeof s.setAttribute != "function"))
-      if (r === null || r === !1)
-        s.hasAttribute(a) && s.removeAttribute(a);
-      else {
-        const n = r === !0 ? "" : String(r);
-        s.getAttribute(a) !== n && s.setAttribute(a, n);
-      }
-  }
-  /**
-   * Helper to safely remove attribute without triggering unnecessary DOM thrashing.
-   * Supports both (node, name) and (name) where node defaults to this.
-   */
-  removeAttributeSafe(t, e) {
-    let i = this, s = t;
-    e !== void 0 && (i = t, s = e), !(!i || typeof i.removeAttribute != "function") && i.hasAttribute(s) && i.removeAttribute(s);
-  }
-  /**
-   * Diagnostic helper to warn developers when AI-generated markup is missing expected parts.
-   * Only triggers when children were provided but expected parts are absent (avoids false-positives
-   * during deferred V-DOM/React mounting or before auto-scaffolding).
-   */
-  warnIfMissing(t, e = "") {
-    typeof window < "u" && this.childElementCount > 0 && !this.querySelector(t) && console.warn(
-      `[NNUI-KIT] <${this.tagName.toLowerCase()}>: Missing expected child "${t}" (${e}). Make sure your template includes this element for proper functionality.`
-    );
-  }
-  /**
-   * Machine-Readable AI Component Introspection Protocol
-   * Exposes live schema, ARIA state, attributes, state snapshots, and framework
-   * snippets directly to AI coding agents (Claude, Cursor, Copilot, Antigravity)
-   * and developer tooling.
-   */
-  inspectAI() {
-    const t = this.tagName.toLowerCase(), e = this.constructor.observedAttributes || [], i = {};
-    if (this.attributes)
-      for (const o of this.attributes)
-        i[o.name] = o.value;
-    const s = Array.from(this.querySelectorAll ? this.querySelectorAll("[data-part]") : []).map((o) => o.getAttribute("data-part")), a = Array.from(new Set(s)), r = typeof this.getAiState == "function" ? this.getAiState() : { ...i }, n = {
-      protocol: "nnui.ai.v1",
-      tag: t,
-      version: "1.0.0",
-      isLightDom: !0,
-      schema: {
-        observedAttributes: e,
-        parts: a,
-        hasPersistence: this.hasAttribute ? this.hasAttribute("persist") : !1,
-        persistenceMode: this.getAttribute && this.getAttribute("persist") || null,
-        isCrossTabSynced: this.hasAttribute ? this.hasAttribute("sync") : !1
-      },
-      liveState: r,
-      frameworkSnippets: {
-        html: `<${t}${Object.entries(i).map(([o, l]) => ` ${o}="${l}"`).join("")}></${t}>`,
-        react19: `<${t}${Object.entries(i).map(([o, l]) => ` ${o}="${l}"`).join("")} />`,
-        vue: `<${t}${Object.entries(i).map(([o, l]) => ` ${o}="${l}"`).join("")} />`,
-        svelte: `<${t}${Object.entries(i).map(([o, l]) => ` ${o}="${l}"`).join("")} />`
-      },
-      diagnostics: typeof this.validateAiMarkup == "function" ? this.validateAiMarkup() : []
-    };
-    return n.then = function(o, l) {
-      try {
-        const d = typeof o == "function" ? o(n) : n;
-        return Promise.resolve(d);
-      } catch (d) {
-        return typeof l == "function" ? Promise.resolve(l(d)) : Promise.reject(d);
-      }
-    }, n.catch = function(o) {
-      return n.then(null, o);
-    }, n;
-  }
-}
-const c = {
-  ENTER: "Enter",
-  SPACE: " ",
-  SPACEBAR: "Spacebar",
-  ESCAPE: "Escape",
-  ARROW_DOWN: "ArrowDown",
-  ARROW_UP: "ArrowUp",
-  ARROW_LEFT: "ArrowLeft",
-  ARROW_RIGHT: "ArrowRight",
-  HOME: "Home",
-  END: "End",
-  TAB: "Tab"
-};
-let nt = 0;
-function $(u = "ui") {
-  return `${u}-${++nt}-${Math.random().toString(36).slice(2, 7)}`;
-}
-function V(u, t, e = !1) {
-  u.forEach((i, s) => {
-    s === t ? (i.setAttribute("tabindex", "0"), e && i.focus()) : i.setAttribute("tabindex", "-1");
-  });
-}
-function x(u, t, e, i = !0) {
-  if (t === 0) return -1;
-  let s = u + e;
-  return i ? (s < 0 && (s = t - 1), s >= t && (s = 0)) : s = Math.max(0, Math.min(t - 1, s)), s;
-}
-class ot extends A {
+var tt = Object.defineProperty;
+var et = (c, t, e) => t in c ? tt(c, t, { enumerable: !0, configurable: !0, writable: !0, value: e }) : c[t] = e;
+var E = (c, t, e) => et(c, typeof t != "symbol" ? t + "" : t, e);
+import { B as m, g as $, K as d, e as w, b as V, a as B, d as z, c as it } from "./core-DwcAr8MI.js";
+import { i as Nt } from "./core-DwcAr8MI.js";
+class st extends m {
   static get observedAttributes() {
     return ["value", "orientation"];
   }
@@ -239,8 +52,8 @@ class ot extends A {
       const n = a.dataset.value === i;
       n && (s = r), this.setAttributeSafe(a, "aria-selected", n ? "true" : "false"), this.setAttributeSafe(a, "data-state", n ? "active" : "inactive"), this.setAttributeSafe(a, "tabindex", n ? "0" : "-1");
     }), e.forEach((a, r) => {
-      var l, d;
-      const n = a.dataset.value || ((d = (l = t[r]) == null ? void 0 : l.dataset) == null ? void 0 : d.value), o = n === i || !n && r === s;
+      var l, h;
+      const n = a.dataset.value || ((h = (l = t[r]) == null ? void 0 : l.dataset) == null ? void 0 : h.value), o = n === i || !n && r === s;
       this.setAttributeSafe(a, "data-state", o ? "active" : "inactive"), o ? (a.removeAttribute("hidden"), a.style.display = "") : (this.setAttributeSafe(a, "hidden", ""), a.style.display = "none");
     });
   }
@@ -254,27 +67,27 @@ class ot extends A {
       const i = this._getTabs(), s = i.indexOf(e), a = this.orientation === "vertical";
       let r = -1;
       switch (t.key) {
-        case c.ARROW_RIGHT:
-          a || (t.preventDefault(), r = x(s, i.length, 1));
+        case d.ARROW_RIGHT:
+          a || (t.preventDefault(), r = w(s, i.length, 1));
           break;
-        case c.ARROW_LEFT:
-          a || (t.preventDefault(), r = x(s, i.length, -1));
+        case d.ARROW_LEFT:
+          a || (t.preventDefault(), r = w(s, i.length, -1));
           break;
-        case c.ARROW_DOWN:
-          a && (t.preventDefault(), r = x(s, i.length, 1));
+        case d.ARROW_DOWN:
+          a && (t.preventDefault(), r = w(s, i.length, 1));
           break;
-        case c.ARROW_UP:
-          a && (t.preventDefault(), r = x(s, i.length, -1));
+        case d.ARROW_UP:
+          a && (t.preventDefault(), r = w(s, i.length, -1));
           break;
-        case c.HOME:
+        case d.HOME:
           t.preventDefault(), r = 0;
           break;
-        case c.END:
+        case d.END:
           t.preventDefault(), r = i.length - 1;
           break;
-        case c.ENTER:
-        case c.SPACE:
-        case c.SPACEBAR:
+        case d.ENTER:
+        case d.SPACE:
+        case d.SPACEBAR:
           t.preventDefault(), this.selectTab(e.dataset.value);
           return;
       }
@@ -296,7 +109,7 @@ class ot extends A {
     e !== i && this._initialized && t === "value" && this._syncState();
   }
 }
-class G extends A {
+class U extends m {
   static get observedAttributes() {
     return ["value", "open", "name", "disabled"];
   }
@@ -362,19 +175,19 @@ class G extends A {
   _handleKeydown(t) {
     const e = this._getVisibleOptions();
     switch (t.key) {
-      case c.ARROW_DOWN:
-        t.preventDefault(), this.isOpen ? (this._activeIndex = x(this._activeIndex, e.length, 1), this._highlightOption(e[this._activeIndex])) : this.open();
+      case d.ARROW_DOWN:
+        t.preventDefault(), this.isOpen ? (this._activeIndex = w(this._activeIndex, e.length, 1), this._highlightOption(e[this._activeIndex])) : this.open();
         break;
-      case c.ARROW_UP:
-        t.preventDefault(), this.isOpen ? (this._activeIndex = x(this._activeIndex, e.length, -1), this._highlightOption(e[this._activeIndex])) : this.open();
+      case d.ARROW_UP:
+        t.preventDefault(), this.isOpen ? (this._activeIndex = w(this._activeIndex, e.length, -1), this._highlightOption(e[this._activeIndex])) : this.open();
         break;
-      case c.ENTER:
+      case d.ENTER:
         this.isOpen && this._activeIndex >= 0 && e[this._activeIndex] && (t.preventDefault(), this.selectOption(e[this._activeIndex]));
         break;
-      case c.ESCAPE:
+      case d.ESCAPE:
         this.isOpen && (t.preventDefault(), this.close());
         break;
-      case c.TAB:
+      case d.TAB:
         this.close();
         break;
     }
@@ -405,8 +218,8 @@ class G extends A {
     this.value = e, this._input && (this._input.value = t ? t.textContent.trim() : e), this._updateFormValue(e);
   }
 }
-E(G, "formAssociated", !0);
-class lt extends A {
+E(U, "formAssociated", !0);
+class at extends m {
   static get observedAttributes() {
     return ["open"];
   }
@@ -463,9 +276,9 @@ class lt extends A {
       const e = t.target.closest('[data-part="dialog-close"], [data-part="close"], [data-close]');
       e && this._dialog.contains(e) && (t.preventDefault(), this.close("button"));
     }), this.listen(this._dialog, "cancel", (t) => {
-      this.removeAttribute("open"), this.dispatch("close", { reason: "escape" }), this._restoreFocus();
-    }), this.listen(this._dialog, "close", () => {
-      this.removeAttribute("open"), this.dispatch("close", { reason: "api" }), this._restoreFocus();
+      t.target === this._dialog && (this.removeAttribute("open"), this.dispatch("close", { reason: "escape" }), this._restoreFocus());
+    }), this.listen(this._dialog, "close", (t) => {
+      t.target === this._dialog && (this.removeAttribute("open"), this.dispatch("close", { reason: "api" }), this._restoreFocus());
     });
   }
   get isOpen() {
@@ -495,7 +308,7 @@ class lt extends A {
     }
   }
 }
-class J extends A {
+class Y extends m {
   static get observedAttributes() {
     return ["value", "name", "required", "disabled", "open"];
   }
@@ -580,21 +393,21 @@ class J extends A {
     if (this.disabled) return;
     const e = this._getOptions();
     switch (t.key) {
-      case c.ENTER:
-      case c.SPACE:
-      case c.SPACEBAR:
+      case d.ENTER:
+      case d.SPACE:
+      case d.SPACEBAR:
         t.preventDefault(), this.isOpen ? this._activeIndex >= 0 && e[this._activeIndex] && this.selectOption(e[this._activeIndex]) : this.open();
         break;
-      case c.ARROW_DOWN:
-        t.preventDefault(), this.isOpen ? (this._activeIndex = x(this._activeIndex, e.length, 1), this._highlightOption(e[this._activeIndex])) : this.open();
+      case d.ARROW_DOWN:
+        t.preventDefault(), this.isOpen ? (this._activeIndex = w(this._activeIndex, e.length, 1), this._highlightOption(e[this._activeIndex])) : this.open();
         break;
-      case c.ARROW_UP:
-        t.preventDefault(), this.isOpen ? (this._activeIndex = x(this._activeIndex, e.length, -1), this._highlightOption(e[this._activeIndex])) : this.open();
+      case d.ARROW_UP:
+        t.preventDefault(), this.isOpen ? (this._activeIndex = w(this._activeIndex, e.length, -1), this._highlightOption(e[this._activeIndex])) : this.open();
         break;
-      case c.ESCAPE:
+      case d.ESCAPE:
         this.isOpen && (t.preventDefault(), this.close(), (i = this._trigger) == null || i.focus());
         break;
-      case c.TAB:
+      case d.TAB:
         this.close();
         break;
     }
@@ -631,8 +444,8 @@ class J extends A {
     e !== i && this._initialized && t === "value" && (this._updateFormValue(i), this._syncState());
   }
 }
-E(J, "formAssociated", !0);
-class ht extends A {
+E(Y, "formAssociated", !0);
+class rt extends m {
   static get observedAttributes() {
     return ["type", "collapsible"];
   }
@@ -666,10 +479,10 @@ class ht extends A {
         this.setAttributeSafe(a, "id", n), this.setAttributeSafe(a, "aria-controls", o), this.setAttributeSafe(r, "id", o), this.setAttributeSafe(r, "role", "region"), this.setAttributeSafe(r, "aria-labelledby", n);
         const l = i.getAttribute("data-state") === "open" || a.getAttribute("aria-expanded") === "true";
         if (this.setAttributeSafe(a, "aria-expanded", l ? "true" : "false"), this.setAttributeSafe(i, "data-state", l ? "open" : "closed"), this.setAttributeSafe(r, "data-state", l ? "open" : "closed"), !r.querySelector('[data-part="content-inner"]')) {
-          const d = document.createElement("div");
-          for (d.setAttribute("data-part", "content-inner"); r.firstChild; )
-            d.appendChild(r.firstChild);
-          r.appendChild(d);
+          const h = document.createElement("div");
+          for (h.setAttribute("data-part", "content-inner"); r.firstChild; )
+            h.appendChild(r.firstChild);
+          r.appendChild(h);
         }
         l ? r.removeAttribute("hidden") : r.setAttribute("hidden", "");
       }
@@ -690,16 +503,16 @@ class ht extends A {
       const i = this._getTriggers(), s = i.indexOf(e);
       let a = -1;
       switch (t.key) {
-        case c.ARROW_DOWN:
-          t.preventDefault(), a = x(s, i.length, 1);
+        case d.ARROW_DOWN:
+          t.preventDefault(), a = w(s, i.length, 1);
           break;
-        case c.ARROW_UP:
-          t.preventDefault(), a = x(s, i.length, -1);
+        case d.ARROW_UP:
+          t.preventDefault(), a = w(s, i.length, -1);
           break;
-        case c.HOME:
+        case d.HOME:
           t.preventDefault(), a = 0;
           break;
-        case c.END:
+        case d.END:
           t.preventDefault(), a = i.length - 1;
           break;
       }
@@ -738,89 +551,9 @@ class ht extends A {
     }
   }
 }
-const Vt = typeof window > "u" || typeof CSS > "u" || !CSS.supports ? !1 : CSS.supports("anchor-name", "--test") && (CSS.supports("position-area", "bottom span-right") || CSS.supports("inset-area", "bottom span-right"));
-function P(u, t, e = "bottom", i = 6) {
-  if (!u || !t) return;
-  typeof e == "object" && e !== null && (i = e.offset ?? i, e = e.placement || "bottom");
-  let s = "start", a = "bottom";
-  if (typeof e == "string")
-    if (e.includes("-")) {
-      const m = e.split("-");
-      a = m[0], s = m[1] || "start";
-    } else
-      a = e, s = "start";
-  const r = u.getBoundingClientRect(), n = t.getBoundingClientRect(), o = window.innerWidth || (document.documentElement ? document.documentElement.clientWidth : 1200), l = window.innerHeight || (document.documentElement ? document.documentElement.clientHeight : 800);
-  if (r.width === 0 && r.height === 0 && r.top === 0 && r.left === 0)
-    return u.parentElement && u.parentElement.getBoundingClientRect().width > 0 ? P(u.parentElement, t, e, i) : void 0;
-  const d = typeof e == "object" && e !== null && e.matchAnchorWidth || !1;
-  let h = t.offsetWidth || n.width;
-  if (!h || h <= 0) {
-    const m = t.firstElementChild;
-    if (m && (h = m.offsetWidth || m.getBoundingClientRect().width, !h || h <= 0)) {
-      const _ = parseFloat(m.style.width || t.style.width);
-      _ > 0 && (h = _);
-    }
-  }
-  if (h >= o - 20) {
-    const m = t.firstElementChild, _ = m ? m.offsetWidth || m.getBoundingClientRect().width : 0;
-    h = _ > 0 && _ < o - 20 ? _ : o - 32;
-  }
-  (!h || h <= 0) && (h = 280), d && r.width > 0 && (h = r.width);
-  let p = t.offsetHeight || n.height;
-  if (!p || p <= 0) {
-    const m = t.firstElementChild;
-    if (m && (p = m.offsetHeight || m.getBoundingClientRect().height, !p || p <= 0)) {
-      const _ = parseFloat(m.style.height || t.style.height);
-      _ > 0 && (p = _);
-    }
-  }
-  (!p || p <= 0) && (p = 320);
-  let f = 0, g = 0;
-  if (a === "bottom") {
-    f = r.bottom + i, g = s === "end" ? r.right - h : r.left;
-    const m = l - (r.bottom + i), _ = r.top - i;
-    f + p > l && _ > m && _ >= p && (f = r.top - p - i);
-  } else a === "top" ? (f = r.top - p - i, g = s === "end" ? r.right - h : r.left, f < 0 && r.bottom + p + i <= l && (f = r.bottom + i)) : a === "right" ? (f = r.top, g = r.right + i, g + h > o && r.left - h - i > 0 && (g = r.left - h - i)) : a === "left" && (f = r.top, g = r.left - h - i, g < 0 && r.right + h + i <= o && (g = r.right + i));
-  g + h > o - 8 && (g = Math.max(8, o - h - 8)), g < 8 && (g = 8), f + p > l - 8 && (f = Math.max(8, l - p - 8)), f < 8 && (f = 8);
-  const y = `${Math.round(f)}px`, b = `${Math.round(g)}px`;
-  typeof t.style.setProperty == "function" && (t.style.setProperty("position", "fixed", "important"), t.style.setProperty("top", y, "important"), t.style.setProperty("left", b, "important"), t.style.setProperty("right", "auto", "important"), t.style.setProperty("bottom", "auto", "important"), t.style.setProperty("margin", "0", "important"), d && t.style.setProperty("width", `${Math.round(r.width)}px`, "important"), t.style.setProperty("max-width", "calc(100vw - 16px)", "important")), t.style.position = "fixed", t.style.top = y, t.style.left = b, t.style.right = "auto", t.style.bottom = "auto", t.style.margin = "0", d && (t.style.width = `${Math.round(r.width)}px`), t.style.maxWidth = "calc(100vw - 16px)";
-}
-function ut(u, t, e = {}) {
-  let i = !0, s = null;
-  const a = () => {
-    i && (s || (s = requestAnimationFrame(() => {
-      s = null, P(u, t, e.placement || "bottom", e.offset || 6);
-    })));
-  };
-  P(u, t, e.placement || "bottom", e.offset || 6);
-  let r = null;
-  if (typeof IntersectionObserver < "u" && u instanceof HTMLElement) {
-    r = new IntersectionObserver((o) => {
-      for (const l of o)
-        l.target === u && (i = l.isIntersecting, i ? (t.style && t.style.visibility === "hidden" && (t.style.visibility = ""), a()) : e.autoHideOnDisconnect !== !1 && t.style && (t.style.visibility = "hidden"));
-    }, { threshold: [0, 0.1, 1] });
-    try {
-      r.observe(u);
-    } catch {
-    }
-  }
-  let n = null;
-  if (typeof ResizeObserver < "u") {
-    n = new ResizeObserver(() => {
-      a();
-    });
-    try {
-      u instanceof HTMLElement && n.observe(u), t instanceof HTMLElement && n.observe(t);
-    } catch {
-    }
-  }
-  return typeof window < "u" && (window.addEventListener("scroll", a, { passive: !0, capture: !0 }), window.addEventListener("resize", a, { passive: !0 })), () => {
-    s && (cancelAnimationFrame(s), s = null), r && (r.disconnect(), r = null), n && (n.disconnect(), n = null), typeof window < "u" && (window.removeEventListener("scroll", a, { capture: !0 }), window.removeEventListener("resize", a)), t && t.style && t.style.visibility === "hidden" && (t.style.visibility = "");
-  };
-}
-class dt extends A {
+class nt extends m {
   init() {
-    this.setAttributeSafe(this, "data-ui", "popover"), this._trigger = this.querySelector('[data-part="trigger"]'), this._panel = this.querySelector('[data-part="popover-panel"], [data-part="content"], [popover]'), !(!this._trigger || !this._panel) && (this._setupPopover(), this._bindEvents());
+    this.setAttributeSafe(this, "data-ui", "popover"), this._trigger = this.querySelector('[data-part="trigger"]'), this._panel = this.querySelector('[data-part="popover-panel"], [data-part="popover"], [data-part="content"], [popover]'), !(!this._trigger || !this._panel) && (this._setupPopover(), this._bindEvents());
   }
   _setupPopover() {
     const t = this.id || $("popover"), e = this._panel.id || `${t}-panel`;
@@ -849,7 +582,7 @@ class dt extends A {
     t ? this.show() : this.hide();
   }
   _reposition() {
-    !this._trigger || !this._panel || P(this._trigger, this._panel, "bottom", 8);
+    !this._trigger || !this._panel || B(this._trigger, this._panel, "bottom", 8);
   }
   show() {
     if (this._panel) {
@@ -869,7 +602,7 @@ class dt extends A {
       }
   }
 }
-class ct extends A {
+class ot extends m {
   static get observedAttributes() {
     return ["delay"];
   }
@@ -888,7 +621,7 @@ class ct extends A {
   }
   _bindEvents() {
     this.listen(this, "pointerenter", () => this.scheduleShow()), this.listen(this, "pointerleave", () => this.hide()), this.listen(this._trigger, "focusin", () => this.show()), this.listen(this._trigger, "focusout", () => this.hide()), this.listen(window, "keydown", (t) => {
-      t.key === c.ESCAPE && this.getAttribute("data-state") === "visible" && this.hide();
+      t.key === d.ESCAPE && this.getAttribute("data-state") === "visible" && this.hide();
     });
   }
   scheduleShow() {
@@ -909,7 +642,7 @@ class ct extends A {
     this.clearTimer();
   }
 }
-class pt extends A {
+class lt extends m {
   static get observedAttributes() {
     return ["open", "shortcut"];
   }
@@ -1007,8 +740,11 @@ class pt extends A {
   showModal(t = null) {
     this._dialog && !this._dialog.open && (this._dialog.showModal(), this._isOpen = !0, this.setAttribute("open", ""), this.filter(""), this._input && (this._input.value = "", setTimeout(() => this._input.focus(), 50)), this.dispatch("open"));
   }
-  open() {
-    this.showModal();
+  get open() {
+    return this._isOpen || this._dialog && this._dialog.open || this.hasAttribute("open");
+  }
+  set open(t) {
+    t ? (this.setAttributeSafe(this, "open", ""), this._initialized && !this._isOpen && this.showModal()) : (this.removeAttributeSafe(this, "open"), this._initialized && this._isOpen && this.close());
   }
   close() {
     this._dialog && this._dialog.open && (this._dialog.close(), this._isOpen = !1, this.removeAttribute("open"));
@@ -1020,7 +756,7 @@ class pt extends A {
     t === "open" && (i !== null && !this._isOpen ? this.showModal() : i === null && this._isOpen && this.close());
   }
 }
-class ft extends A {
+class ht extends m {
   static get observedAttributes() {
     return ["open", "side"];
   }
@@ -1073,6 +809,12 @@ class ft extends A {
   toggle() {
     this._isOpen ? this.close() : this.showModal();
   }
+  get open() {
+    return this._isOpen || this.hasAttribute("open");
+  }
+  set open(t) {
+    t ? (this.setAttributeSafe(this, "open", ""), !this._isOpen && this._initialized && this.showModal()) : (this.removeAttributeSafe(this, "open"), this._isOpen && !this._isClosing && this._initialized && this.close());
+  }
   get side() {
     return this.getAttribute("side") || "right";
   }
@@ -1083,7 +825,7 @@ class ft extends A {
     t === "open" && (i !== null && !this._isOpen ? this.showModal() : i === null && this._isOpen && !this._isClosing && this.close());
   }
 }
-class Q extends A {
+class K extends m {
   static get observedAttributes() {
     return ["value", "min", "max", "step", "disabled", "name"];
   }
@@ -1227,8 +969,8 @@ class Q extends A {
     this.value = t;
   }
 }
-E(Q, "formAssociated", !0);
-class gt extends A {
+E(K, "formAssociated", !0);
+class ut extends m {
   static get observedAttributes() {
     return ["open"];
   }
@@ -1240,7 +982,11 @@ class gt extends A {
     t ? this.open() : this.close();
   }
   init() {
-    this.setAttributeSafe(this, "data-ui", "dropdown"), this._trigger = this.querySelector('[data-part="trigger"], button'), this._menu = this.querySelector('[data-part="menu"], [role="menu"], ul, ol, div'), this._activeIndex = -1, !(!this._trigger || !this._menu) && (this._setupARIA(), this._bindEvents());
+    this.setAttributeSafe(this, "data-ui", "dropdown"), this._trigger = this.querySelector('[data-part="trigger"], button');
+    const t = this.querySelector('[data-part="menu"], [role="menu"]');
+    this._menu = t || Array.from(this.querySelectorAll("ul, ol, div")).find(
+      (e) => !this._trigger || !this._trigger.contains(e)
+    ) || null, this._activeIndex = -1, !(!this._trigger || !this._menu) && (this._setupARIA(), this._bindEvents());
   }
   _getItems() {
     return this._menu ? Array.from(
@@ -1258,9 +1004,9 @@ class gt extends A {
     this.listen(this._trigger, "click", (e) => {
       e.preventDefault(), this.toggle();
     }), this.listen(this._trigger, "keydown", (e) => {
-      if (e.key === c.ARROW_DOWN || e.key === c.ENTER || e.key === c.SPACE)
+      if (e.key === d.ARROW_DOWN || e.key === d.ENTER || e.key === d.SPACE)
         e.preventDefault(), this.open(0);
-      else if (e.key === c.ARROW_UP) {
+      else if (e.key === d.ARROW_UP) {
         e.preventDefault();
         const i = this._getItems();
         this.open(i.length - 1);
@@ -1270,27 +1016,27 @@ class gt extends A {
       const i = this._getItems();
       if (i.length)
         switch (e.key) {
-          case c.ARROW_DOWN:
-            e.preventDefault(), this._focusItem(x(this._activeIndex, i.length, 1));
+          case d.ARROW_DOWN:
+            e.preventDefault(), this._focusItem(w(this._activeIndex, i.length, 1));
             break;
-          case c.ARROW_UP:
-            e.preventDefault(), this._focusItem(x(this._activeIndex, i.length, -1));
+          case d.ARROW_UP:
+            e.preventDefault(), this._focusItem(w(this._activeIndex, i.length, -1));
             break;
-          case c.HOME:
+          case d.HOME:
             e.preventDefault(), this._focusItem(0);
             break;
-          case c.END:
+          case d.END:
             e.preventDefault(), this._focusItem(i.length - 1);
             break;
-          case c.ENTER:
-          case c.SPACE: {
+          case d.ENTER:
+          case d.SPACE: {
             e.preventDefault(), this._activeIndex >= 0 && i[this._activeIndex] && this.selectItem(i[this._activeIndex]);
             break;
           }
-          case c.ESCAPE:
+          case d.ESCAPE:
             e.preventDefault(), this.close(), (s = this._trigger) == null || s.focus();
             break;
-          case c.TAB:
+          case d.TAB:
             this.close();
             break;
         }
@@ -1310,7 +1056,7 @@ class gt extends A {
     this.listen(window, "resize", t, { passive: !0 }), this.listen(window, "scroll", t, { passive: !0 });
   }
   _reposition() {
-    !this._trigger || !this._menu || P(this._trigger, this._menu, "bottom", 6);
+    !this._trigger || !this._menu || B(this._trigger, this._menu, "bottom", 6);
   }
   _focusItem(t) {
     const e = this._getItems();
@@ -1342,8 +1088,8 @@ class gt extends A {
     t === "open" && (i !== null && !this.isOpen ? this.open() : i === null && this.isOpen && this.close());
   }
 }
-let O = null, bt = 0;
-class _t extends A {
+let O = null, dt = 0;
+class ct extends m {
   static get observedAttributes() {
     return ["position", "expand", "max", "limit"];
   }
@@ -1388,13 +1134,13 @@ class _t extends A {
     const l = Math.max(1, this.max || 3);
     if (n.length >= l) {
       const T = n.length - l + 1;
-      for (let M = 0; M < T; M++) {
-        const q = n[M];
-        typeof q._dismiss == "function" ? q._dismiss() : q.remove();
+      for (let q = 0; q < T; q++) {
+        const M = n[q];
+        typeof M._dismiss == "function" ? M._dismiss() : M.remove();
       }
     }
-    const d = `toast-${++bt}`, h = document.createElement("div");
-    h.id = d, h.setAttribute("data-ui", "toast"), h.setAttribute("data-type", i), h.setAttribute("data-state", "open"), h.setAttribute("role", i === "error" ? "alert" : "status"), h.setAttribute("aria-live", i === "error" ? "assertive" : "polite"), h.dataset.toastTitle = t, h.dataset.toastDesc = e || "";
+    const h = `toast-${++dt}`, u = document.createElement("div");
+    u.id = h, u.setAttribute("data-ui", "toast"), u.setAttribute("data-type", i), u.setAttribute("data-state", "open"), u.setAttribute("role", i === "error" ? "alert" : "status"), u.setAttribute("aria-live", i === "error" ? "assertive" : "polite"), u.dataset.toastTitle = t, u.dataset.toastDesc = e || "";
     const p = {
       default: "",
       success: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ui-toast-svg ui-toast-svg--success"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
@@ -1402,8 +1148,8 @@ class _t extends A {
       warning: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ui-toast-svg ui-toast-svg--warning"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
       info: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ui-toast-svg ui-toast-svg--info"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>',
       loading: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="ui-toast-svg ui-toast-svg--loading ui-spin"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>'
-    }, f = p[i] ? `<span data-part="toast-icon" data-type="${i}">${p[i]}</span>` : "", g = a ? `<button type="button" data-part="toast-action" class="ui-toast-action-btn">${a.label}</button>` : "", b = s > 0 && s !== 1 / 0 && i !== "loading" ? `<div data-part="toast-progress" style="animation: uiToastProgress ${s}ms linear forwards;"></div>` : "";
-    if (h.innerHTML = `
+    }, f = p[i] ? `<span data-part="toast-icon" data-type="${i}">${p[i]}</span>` : "", v = a ? `<button type="button" data-part="toast-action" class="ui-toast-action-btn">${a.label}</button>` : "", g = s > 0 && s !== 1 / 0 && i !== "loading" ? `<div data-part="toast-progress" style="animation: uiToastProgress ${s}ms linear forwards;"></div>` : "";
+    if (u.innerHTML = `
       <div data-part="toast-content">
         ${f}
         <div data-part="toast-text">
@@ -1412,66 +1158,66 @@ class _t extends A {
         </div>
       </div>
       <div data-part="toast-actions">
-        ${g}
+        ${v}
         <button type="button" data-part="toast-close" aria-label="Dismiss"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
-      ${b}
+      ${g}
     `, a != null && a.onClick) {
-      const T = h.querySelector('[data-part="toast-action"]');
-      T && T.addEventListener("click", (M) => {
-        a.onClick(M), k();
+      const T = u.querySelector('[data-part="toast-action"]');
+      T && T.addEventListener("click", (q) => {
+        a.onClick(q), k();
       });
     }
-    const m = h.querySelector('[data-part="toast-close"]');
-    m && m.addEventListener("click", () => k());
-    let _ = s, v = null, D = Date.now();
-    const w = () => {
-      s <= 0 || s === 1 / 0 || (D = Date.now(), v = setTimeout(() => k(), _));
+    const A = u.querySelector('[data-part="toast-close"]');
+    A && A.addEventListener("click", () => k());
+    let _ = s, b = null, D = Date.now();
+    const x = () => {
+      s <= 0 || s === 1 / 0 || (D = Date.now(), b = setTimeout(() => k(), _));
     }, C = () => {
-      v && (clearTimeout(v), _ -= Date.now() - D);
+      b && (clearTimeout(b), _ -= Date.now() - D);
     };
-    h.addEventListener("pointerenter", C), h.addEventListener("pointerleave", w);
+    u.addEventListener("pointerenter", C), u.addEventListener("pointerleave", x);
     const k = () => {
-      C(), h.setAttribute("data-state", "closed"), h.addEventListener("animationend", () => {
-        h.remove(), typeof r == "function" && r(d);
+      C(), u.setAttribute("data-state", "closed"), u.addEventListener("animationend", () => {
+        u.remove(), typeof r == "function" && r(h);
       }, { once: !0 }), setTimeout(() => {
-        h.parentNode && (h.remove(), typeof r == "function" && r(d));
+        u.parentNode && (u.remove(), typeof r == "function" && r(h));
       }, 250);
-    }, L = ({ title: T, description: M, type: q, duration: N = 4e3 } = {}) => {
+    }, N = ({ title: T, description: q, type: M, duration: F = 4e3 } = {}) => {
       var j;
       if (T !== void 0) {
-        const S = h.querySelector('[data-part="toast-title"]');
-        S && (S.textContent = T), h.dataset.toastTitle = T;
+        const S = u.querySelector('[data-part="toast-title"]');
+        S && (S.textContent = T), u.dataset.toastTitle = T;
       }
-      if (M !== void 0) {
-        let S = h.querySelector('[data-part="toast-description"]');
-        !S && M && (S = document.createElement("div"), S.setAttribute("data-part", "toast-description"), (j = h.querySelector('[data-part="toast-text"]')) == null || j.appendChild(S)), S && (S.textContent = M), h.dataset.toastDesc = M;
+      if (q !== void 0) {
+        let S = u.querySelector('[data-part="toast-description"]');
+        !S && q && (S = document.createElement("div"), S.setAttribute("data-part", "toast-description"), (j = u.querySelector('[data-part="toast-text"]')) == null || j.appendChild(S)), S && (S.textContent = q), u.dataset.toastDesc = q;
       }
-      if (q) {
-        h.setAttribute("data-type", q);
-        const S = h.querySelector('[data-part="toast-icon"]');
-        S && p[q] && (S.setAttribute("data-type", q), S.innerHTML = p[q]);
+      if (M) {
+        u.setAttribute("data-type", M);
+        const S = u.querySelector('[data-part="toast-icon"]');
+        S && p[M] && (S.setAttribute("data-type", M), S.innerHTML = p[M]);
       }
-      if (N > 0 && N !== 1 / 0) {
-        C(), _ = N, w();
-        let S = h.querySelector('[data-part="toast-progress"]');
-        S || (S = document.createElement("div"), S.setAttribute("data-part", "toast-progress"), h.appendChild(S)), S.style.animation = "none", S.offsetHeight, S.style.animation = `uiToastProgress ${N}ms linear forwards`;
+      if (F > 0 && F !== 1 / 0) {
+        C(), _ = F, x();
+        let S = u.querySelector('[data-part="toast-progress"]');
+        S || (S = document.createElement("div"), S.setAttribute("data-part", "toast-progress"), u.appendChild(S)), S.style.animation = "none", S.offsetHeight, S.style.animation = `uiToastProgress ${F}ms linear forwards`;
       }
     };
-    return h._restartTimer = () => {
-      C(), _ = s, w();
-    }, h._dismiss = k, h._update = L, this.position.startsWith("top") ? this.prepend(h) : this.appendChild(h), w(), { id: d, dismiss: k, update: L, element: h };
+    return u._restartTimer = () => {
+      C(), _ = s, x();
+    }, u._dismiss = k, u._update = N, this.position.startsWith("top") ? this.prepend(u) : this.appendChild(u), x(), { id: h, dismiss: k, update: N, element: u };
   }
 }
-function mt() {
+function pt() {
   if (!O || !O.isConnected) {
-    let u = document.querySelector("ui-toaster, nnui-toaster");
-    u ? O = u : (O = document.createElement("ui-toaster"), document.body.appendChild(O));
+    let c = document.querySelector("ui-toaster, nnui-toaster");
+    c ? O = c : (O = document.createElement("ui-toaster"), document.body.appendChild(O));
   }
   return O;
 }
-function I(u, t = {}) {
-  const e = mt(), i = typeof u == "object" && u !== null ? { ...u, ...t } : { title: u, ...t };
+function I(c, t = {}) {
+  const e = pt(), i = typeof c == "object" && c !== null ? { ...c, ...t } : { title: c, ...t };
   return e.createToast({
     title: i.title || "",
     description: i.description || "",
@@ -1481,30 +1227,30 @@ function I(u, t = {}) {
     onDismiss: i.onDismiss || null
   });
 }
-I.success = (u, t = {}) => I(u, { ...t, type: "success" });
-I.error = (u, t = {}) => I(u, { ...t, type: "error" });
-I.warning = (u, t = {}) => I(u, { ...t, type: "warning" });
-I.info = (u, t = {}) => I(u, { ...t, type: "info" });
-I.loading = (u, t = {}) => I(u, { ...t, type: "loading", duration: 1 / 0 });
-I.promise = async function(u, { loading: t = "Loading...", success: e = "Success", error: i = "Error" } = {}) {
+I.success = (c, t = {}) => I(c, { ...t, type: "success" });
+I.error = (c, t = {}) => I(c, { ...t, type: "error" });
+I.warning = (c, t = {}) => I(c, { ...t, type: "warning" });
+I.info = (c, t = {}) => I(c, { ...t, type: "info" });
+I.loading = (c, t = {}) => I(c, { ...t, type: "loading", duration: 1 / 0 });
+I.promise = async function(c, { loading: t = "Loading...", success: e = "Success", error: i = "Error" } = {}) {
   const s = typeof t == "string" ? t : (t == null ? void 0 : t.title) || "Loading...", a = typeof t == "object" ? t : {}, r = I.loading(s, a);
   try {
-    const n = await (typeof u == "function" ? u() : u), o = typeof e == "function" ? e(n) : e, l = typeof o == "string" ? o : (o == null ? void 0 : o.title) || "Action completed", d = typeof o == "object" ? o : {};
-    return r.update({ title: l, ...d, type: "success", duration: 4e3 }), n;
+    const n = await (typeof c == "function" ? c() : c), o = typeof e == "function" ? e(n) : e, l = typeof o == "string" ? o : (o == null ? void 0 : o.title) || "Action completed", h = typeof o == "object" ? o : {};
+    return r.update({ title: l, ...h, type: "success", duration: 4e3 }), n;
   } catch (n) {
-    const o = typeof i == "function" ? i(n) : i, l = typeof o == "string" ? o : (o == null ? void 0 : o.title) || (n == null ? void 0 : n.message) || "Action failed", d = typeof o == "object" ? o : {};
-    throw r.update({ title: l, ...d, type: "error", duration: 5e3 }), n;
+    const o = typeof i == "function" ? i(n) : i, l = typeof o == "string" ? o : (o == null ? void 0 : o.title) || (n == null ? void 0 : n.message) || "Action failed", h = typeof o == "object" ? o : {};
+    throw r.update({ title: l, ...h, type: "error", duration: 5e3 }), n;
   }
 };
-I.dismiss = (u) => {
-  if (!u) {
+I.dismiss = (c) => {
+  if (!c) {
     document.querySelectorAll('[data-ui="toast"]').forEach((e) => e.remove());
     return;
   }
-  const t = document.getElementById(u);
+  const t = document.getElementById(c);
   t && t.remove();
 };
-class vt extends A {
+class ft extends m {
   static get observedAttributes() {
     return ["page-size", "page", "sort-key", "sort-dir", "search"];
   }
@@ -1528,8 +1274,16 @@ class vt extends A {
   set totalPages(t) {
   }
   init() {
-    this.setAttributeSafe(this, "data-ui", "data-table"), this._tbody = this.querySelector('tbody[data-part="tbody"], tbody'), this._thead = this.querySelector("thead"), this._searchInput = this.querySelector('input[data-part="search"]'), this._selectAllCheckbox = this.querySelector('input[data-part="select-all"]'), this._prevBtn = this.querySelector('[data-part="prev-btn"]'), this._nextBtn = this.querySelector('[data-part="next-btn"]'), this._pageInfo = this.querySelector('[data-part="pagination-info"], [data-part="page-info"]'), this._selectionCount = this.querySelector('[data-part="selection-count"]'), this._bulkActions = this.querySelector('[data-part="bulk-actions"], [data-part="selection-bar"]'), this._bulkCount = this.querySelector('[data-part="bulk-count"]'), this._exportBtn = this.querySelector('[data-part="export-csv"], [data-action="export-csv"]'), this._exportBtn && this._exportBtn.addEventListener("click", () => this.exportCsv()), this._tbody && (this._allRows = Array.from(this._tbody.querySelectorAll("tr")), this._allRows.forEach((t, e) => {
-      t.hasAttribute("data-row-id") || t.setAttribute("data-row-id", String(e + 1)), t._searchCache = t.textContent.toLowerCase();
+    this.setAttributeSafe(this, "data-ui", "data-table"), this._tbody = this.querySelector('tbody[data-part="tbody"], tbody'), this._thead = this.querySelector("thead"), this._searchInput = this.querySelector('input[data-part="search"]'), this._selectAllCheckbox = this.querySelector('input[data-part="select-all"]');
+    const t = this.querySelector('[data-part="pagination"]');
+    t && !t.querySelector('[data-part="prev-btn"]') && (t.innerHTML = `
+        <span data-part="page-info" style="font-size:0.8rem;color:var(--ui-text-muted);"></span>
+        <div style="display:flex;gap:0.5rem;">
+          <button type="button" data-part="prev-btn" class="ui-button" data-variant="outline" data-size="sm">Previous</button>
+          <button type="button" data-part="next-btn" class="ui-button" data-variant="outline" data-size="sm">Next</button>
+        </div>
+      `), this._prevBtn = this.querySelector('[data-part="prev-btn"]'), this._nextBtn = this.querySelector('[data-part="next-btn"]'), this._pageInfo = this.querySelector('[data-part="pagination-info"], [data-part="page-info"]'), this._selectionCount = this.querySelector('[data-part="selection-count"]'), this._bulkActions = this.querySelector('[data-part="bulk-actions"], [data-part="selection-bar"]'), this._bulkCount = this.querySelector('[data-part="bulk-count"]'), this._exportBtn = this.querySelector('[data-part="export-csv"], [data-action="export-csv"]'), this._exportBtn && this._exportBtn.addEventListener("click", () => this.exportCsv()), this._tbody && (this._allRows = Array.from(this._tbody.querySelectorAll("tr")), this._allRows.forEach((e, i) => {
+      e.hasAttribute("data-row-id") || e.setAttribute("data-row-id", String(i + 1)), e._searchCache = e.textContent.toLowerCase();
     }), this._filteredRows = [...this._allRows], this._selectedIds = /* @__PURE__ */ new Set(), this._setupHeaders(), this._setupSearch(), this._setupPagination(), this._setupSelection(), this._applyFilterAndSort(), this._renderPage());
   }
   _setupHeaders() {
@@ -1564,12 +1318,12 @@ class vt extends A {
   _sortColumn(t, e) {
     const i = e === "asc" ? 1 : -1;
     this._filteredRows.sort((a, r) => {
-      var f, g, y, b;
-      const n = ((g = (f = a.children[t]) == null ? void 0 : f.textContent) == null ? void 0 : g.trim()) || "", o = ((b = (y = r.children[t]) == null ? void 0 : y.textContent) == null ? void 0 : b.trim()) || "", l = parseFloat(n.replace(/[^0-9.-]+/g, "")), d = parseFloat(o.replace(/[^0-9.-]+/g, ""));
-      if (!isNaN(l) && !isNaN(d) && n.match(/[0-9]/) && o.match(/[0-9]/))
-        return (l - d) * i;
-      const h = Date.parse(n), p = Date.parse(o);
-      return !isNaN(h) && !isNaN(p) && n.length > 5 && o.length > 5 ? (h - p) * i : n.localeCompare(o, void 0, { numeric: !0, sensitivity: "base" }) * i;
+      var f, v, y, g;
+      const n = ((v = (f = a.children[t]) == null ? void 0 : f.textContent) == null ? void 0 : v.trim()) || "", o = ((g = (y = r.children[t]) == null ? void 0 : y.textContent) == null ? void 0 : g.trim()) || "", l = parseFloat(n.replace(/[^0-9.-]+/g, "")), h = parseFloat(o.replace(/[^0-9.-]+/g, ""));
+      if (!isNaN(l) && !isNaN(h) && n.match(/[0-9]/) && o.match(/[0-9]/))
+        return (l - h) * i;
+      const u = Date.parse(n), p = Date.parse(o);
+      return !isNaN(u) && !isNaN(p) && n.length > 5 && o.length > 5 ? (u - p) * i : n.localeCompare(o, void 0, { numeric: !0, sensitivity: "base" }) * i;
     });
     const s = document.createDocumentFragment();
     this._filteredRows.forEach((a) => s.appendChild(a)), this._tbody.appendChild(s);
@@ -1653,18 +1407,18 @@ class vt extends A {
    */
   exportCsv(t = "export-table.csv") {
     if (!this._allRows || this._allRows.length === 0) return;
-    const e = this._selectedIds.size > 0 ? this._allRows.filter((h) => this._selectedIds.has(h.getAttribute("data-row-id"))) : this._filteredRows;
+    const e = this._selectedIds.size > 0 ? this._allRows.filter((u) => this._selectedIds.has(u.getAttribute("data-row-id"))) : this._filteredRows;
     if (e.length === 0) return;
     const i = this._thead ? Array.from(this._thead.querySelectorAll("th")) : [], s = [], a = [];
-    i.forEach((h, p) => {
-      h.querySelector('input[type="checkbox"]') || (s.push(p), a.push(`"${(h.textContent || "").trim().replace(/"/g, '""')}"`));
+    i.forEach((u, p) => {
+      u.querySelector('input[type="checkbox"]') || (s.push(p), a.push(`"${(u.textContent || "").trim().replace(/"/g, '""')}"`));
     });
-    const r = e.map((h) => s.map((p) => {
-      const f = h.children[p];
+    const r = e.map((u) => s.map((p) => {
+      const f = u.children[p];
       return `"${(f ? f.textContent.trim() : "").replace(/"/g, '""')}"`;
     }).join(",")), n = [a.join(","), ...r].join(`
-`), o = new Blob([n], { type: "text/csv;charset=utf-8;" }), l = URL.createObjectURL(o), d = document.createElement("a");
-    d.setAttribute("href", l), d.setAttribute("download", t), d.style.display = "none", document.body.appendChild(d), d.click(), document.body.removeChild(d), URL.revokeObjectURL(l);
+`), o = new Blob([n], { type: "text/csv;charset=utf-8;" }), l = URL.createObjectURL(o), h = document.createElement("a");
+    h.setAttribute("href", l), h.setAttribute("download", t), h.style.display = "none", document.body.appendChild(h), h.click(), document.body.removeChild(h), URL.revokeObjectURL(l);
   }
   // Public Methods
   nextPage() {
@@ -1695,7 +1449,7 @@ class vt extends A {
     }), this._selectedIds.clear(), this._updateSelectAllState(), this._updateSelectionDisplay();
   }
 }
-const yt = [
+const gt = [
   "January",
   "February",
   "March",
@@ -1708,19 +1462,19 @@ const yt = [
   "October",
   "November",
   "December"
-], At = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
-function R(u, t, e) {
+], bt = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+function R(c, t, e) {
   const i = String(t).padStart(2, "0"), s = String(e).padStart(2, "0");
-  return `${u}-${i}-${s}`;
+  return `${c}-${i}-${s}`;
 }
-function H(u) {
-  if (!u) return null;
-  const t = u.split("-");
+function H(c) {
+  if (!c) return null;
+  const t = c.split("-");
   if (t.length !== 3) return null;
   const e = parseInt(t[0], 10), i = parseInt(t[1], 10), s = parseInt(t[2], 10);
   return isNaN(e) || isNaN(i) || isNaN(s) ? null : { year: e, month: i, day: s };
 }
-class X extends A {
+class G extends m {
   static get observedAttributes() {
     return ["value", "name", "month", "year", "min", "max", "disabled"];
   }
@@ -1781,7 +1535,7 @@ class X extends A {
       <table data-part="calendar-grid" role="grid" aria-label="Calendar">
         <thead>
           <tr role="row">
-            ${At.map((t) => `<th role="columnheader" aria-label="${t}">${t}</th>`).join("")}
+            ${bt.map((t) => `<th role="columnheader" aria-label="${t}">${t}</th>`).join("")}
           </tr>
         </thead>
         <tbody data-part="calendar-body"></tbody>
@@ -1859,46 +1613,46 @@ class X extends A {
   }
   _render() {
     const t = this.year, e = this.month;
-    if (this._heading && (this._heading.textContent = `${yt[e - 1]} ${t}`), !this._tbody) return;
+    if (this._heading && (this._heading.textContent = `${gt[e - 1]} ${t}`), !this._tbody) return;
     const i = new Date(t, e - 1, 1).getDay(), s = new Date(t, e, 0).getDate(), a = new Date(t, e - 1, 0).getDate(), r = R((/* @__PURE__ */ new Date()).getFullYear(), (/* @__PURE__ */ new Date()).getMonth() + 1, (/* @__PURE__ */ new Date()).getDate()), n = this.value, o = this.getAttribute("min") || "", l = this.getAttribute("max") || "";
-    let d = "", h = 1, p = 1;
+    let h = "", u = 1, p = 1;
     for (let f = 0; f < 6; f++) {
-      d += '<tr role="row">';
-      for (let g = 0; g < 7; g++) {
-        let y, b, m = !1;
-        if (f === 0 && g < i) {
-          y = a - i + g + 1;
+      h += '<tr role="row">';
+      for (let v = 0; v < 7; v++) {
+        let y, g, A = !1;
+        if (f === 0 && v < i) {
+          y = a - i + v + 1;
           const C = e === 1 ? 12 : e - 1, k = e === 1 ? t - 1 : t;
-          b = R(k, C, y), m = !0;
-        } else if (h > s) {
+          g = R(k, C, y), A = !0;
+        } else if (u > s) {
           y = p++;
           const C = e === 12 ? 1 : e + 1, k = e === 12 ? t + 1 : t;
-          b = R(k, C, y), m = !0;
+          g = R(k, C, y), A = !0;
         } else
-          y = h++, b = R(t, e, y);
-        const _ = b === r, v = b === n, D = this._focusedDate && b === R(this._focusedDate.getFullYear(), this._focusedDate.getMonth() + 1, this._focusedDate.getDate());
-        let w = this.hasAttribute("disabled");
-        o && b < o && (w = !0), l && b > l && (w = !0), d += `
+          y = u++, g = R(t, e, y);
+        const _ = g === r, b = g === n, D = this._focusedDate && g === R(this._focusedDate.getFullYear(), this._focusedDate.getMonth() + 1, this._focusedDate.getDate());
+        let x = this.hasAttribute("disabled");
+        o && g < o && (x = !0), l && g > l && (x = !0), h += `
           <td role="gridcell" 
-              aria-selected="${v ? "true" : "false"}"
-              ${w ? 'aria-disabled="true"' : ""}>
+              aria-selected="${b ? "true" : "false"}"
+              ${x ? 'aria-disabled="true"' : ""}>
             <button type="button"
                     data-part="day-btn"
-                    data-date="${b}"
+                    data-date="${g}"
                     tabindex="${D ? "0" : "-1"}"
-                    ${m ? 'data-outside="true"' : ""}
+                    ${A ? 'data-outside="true"' : ""}
                     ${_ ? 'data-today="true"' : ""}
-                    ${v ? 'data-selected="true"' : ""}
-                    ${w ? "disabled" : ""}>
+                    ${b ? 'data-selected="true"' : ""}
+                    ${x ? "disabled" : ""}>
               ${y}
             </button>
           </td>
         `;
       }
-      if (d += "</tr>", h > s && f >= 4)
+      if (h += "</tr>", u > s && f >= 4)
         break;
     }
-    this._tbody.innerHTML = d;
+    this._tbody.innerHTML = h;
   }
   selectDate(t) {
     this.value = t;
@@ -1948,14 +1702,14 @@ class X extends A {
     this.value = this.getAttribute("value") || "";
   }
 }
-E(X, "formAssociated", !0);
-class Z extends A {
+E(G, "formAssociated", !0);
+class Q extends m {
   constructor() {
     super();
     E(this, "_reposition", () => {
       if (!this.isOpen || !this._popover) return;
       const e = this._trigger && this._trigger.isConnected ? this._trigger : this.querySelector('[data-part="trigger"]');
-      e && P(e, this._popover, { placement: "bottom-start", offset: 6 });
+      e && B(e, this._popover, { placement: "bottom-start", offset: 6 });
     });
     if (typeof this.attachInternals == "function")
       try {
@@ -2131,166 +1885,8 @@ class Z extends A {
     this.value = this.getAttribute("value") || "";
   }
 }
-E(Z, "formAssociated", !0);
-function z(u, t = {}) {
-  if (typeof window > "u") return () => {
-  };
-  const e = u.getAttribute("persist") || t.defaultMode || null, i = u.hasAttribute("sync") || t.sync || !1;
-  if (!e && !i) return () => {
-  };
-  let s = u.getAttribute("data-persist-id") || u.getAttribute("persist-id") || u.getAttribute("data-persist-key") || t.id;
-  s || (s = (u.id || u.getAttribute("name") || u.tagName.toLowerCase()).replace(/^demo-/, "").replace(/-data-grid$/, "grid").replace(/data-grid/, "grid").replace(/^ui-/, "").replace(/^nnui-/, ""));
-  const { getState: a, setState: r, keys: n = [] } = t;
-  if (typeof a != "function" || typeof r != "function")
-    return () => {
-    };
-  let o = null, l = !1;
-  if (i && typeof BroadcastChannel < "u")
-    try {
-      o = new BroadcastChannel(`nnui_sync_${s}`), o.onmessage = (g) => {
-        if (!(!g.data || g.data.source === s + "_" + d) && g.data.state) {
-          l = !0;
-          try {
-            r(g.data.state, { remote: !0 });
-          } finally {
-            l = !1;
-          }
-        }
-      };
-    } catch (g) {
-      console.warn("[Persistence] BroadcastChannel init error:", g);
-    }
-  const d = Math.random().toString(36).substring(2, 9), h = St(e, s, n, u);
-  if (h && Object.keys(h).length > 0) {
-    l = !0;
-    try {
-      r(h, { initial: !0 });
-    } finally {
-      l = !1;
-    }
-  }
-  const p = () => {
-    if (l) return;
-    const g = a();
-    if (!g) return;
-    const y = {};
-    if (n.length > 0)
-      for (const b of n)
-        g[b] !== void 0 && (y[b] = g[b]);
-    else
-      Object.assign(y, g);
-    if (e && wt(e, s, y, u), o)
-      try {
-        o.postMessage({
-          source: s + "_" + d,
-          id: s,
-          state: y,
-          timestamp: Date.now()
-        });
-      } catch (b) {
-        console.warn("[Persistence] Broadcast error:", b);
-      }
-  };
-  u._persistState = p;
-  const f = () => {
-    if (e === "url") {
-      const g = tt(s, n, u);
-      if (g && Object.keys(g).length > 0) {
-        l = !0;
-        try {
-          r(g, { popstate: !0 });
-        } finally {
-          l = !1;
-        }
-      }
-    }
-  };
-  return e === "url" && window.addEventListener("popstate", f), () => {
-    if (u._persistState === p && delete u._persistState, e === "url" && window.removeEventListener("popstate", f), o) {
-      try {
-        o.close();
-      } catch {
-      }
-      o = null;
-    }
-  };
-}
-function St(u, t, e, i) {
-  return u === "url" ? tt(t, e, i) : u === "session" ? K(window.sessionStorage, t) : u === "local" ? K(window.localStorage, t) : null;
-}
-function wt(u, t, e, i) {
-  u === "url" ? xt(t, e, i) : u === "session" ? Y(window.sessionStorage, t, e) : u === "local" && Y(window.localStorage, t, e);
-}
-function K(u, t) {
-  try {
-    const e = u.getItem(`nnui_persist_${t}`);
-    return e ? JSON.parse(e) : null;
-  } catch {
-    return null;
-  }
-}
-function Y(u, t, e) {
-  try {
-    u.setItem(`nnui_persist_${t}`, JSON.stringify(e));
-  } catch {
-  }
-}
-function tt(u, t, e) {
-  try {
-    const i = new URLSearchParams(window.location.search), s = {}, a = (e == null ? void 0 : e.id) || "";
-    for (const r of t) {
-      const n = [r];
-      r === "sortKey" ? n.push("sort", "sort_key") : r === "sortDir" ? n.push("sort_dir", "dir", "order") : r === "search" && n.push("q", "query");
-      const o = [];
-      for (const l of n)
-        o.push(`${u}_${l}`), a && a !== u && o.push(`${a}_${l}`), o.push(`grid_${l}`), o.push(`demo-data-grid_${l}`), o.push(`data-grid_${l}`), o.push(l);
-      for (const l of o)
-        if (i.has(l)) {
-          s[r] = kt(i.get(l));
-          break;
-        }
-    }
-    if (i.has(u))
-      try {
-        const r = JSON.parse(i.get(u));
-        return { ...s, ...r };
-      } catch {
-      }
-    else if (a && i.has(a))
-      try {
-        const r = JSON.parse(i.get(a));
-        return { ...s, ...r };
-      } catch {
-      }
-    return Object.keys(s).length > 0 ? s : null;
-  } catch {
-    return null;
-  }
-}
-function xt(u, t, e) {
-  try {
-    const i = new URL(window.location.href), s = i.searchParams, a = (e == null ? void 0 : e.id) || "";
-    for (const [n, o] of Object.entries(t)) {
-      const l = `${u}_${n}`, d = a && a !== u ? `${a}_${n}` : null;
-      o == null || o === "" || Array.isArray(o) && o.length === 0 ? (s.delete(l), d && s.delete(d), s.delete(n)) : typeof o == "object" ? (s.set(l, JSON.stringify(o)), d && s.delete(d)) : (s.set(l, String(o)), d && s.delete(d));
-    }
-    const r = i.pathname + (s.toString() ? "?" + s.toString() : "") + i.hash;
-    r !== window.location.pathname + window.location.search + window.location.hash && window.history.replaceState(null, "", r);
-  } catch {
-  }
-}
-function kt(u) {
-  if (u === "true") return !0;
-  if (u === "false") return !1;
-  if (!isNaN(u) && u.trim() !== "") return Number(u);
-  if (u.startsWith("{") || u.startsWith("["))
-    try {
-      return JSON.parse(u);
-    } catch {
-    }
-  return u;
-}
-class W extends A {
+E(Q, "formAssociated", !0);
+class W extends m {
   static get observedAttributes() {
     return ["row-height", "overscan", "sort-key", "sort-dir", "search", "streaming", "persist", "sync"];
   }
@@ -2435,6 +2031,9 @@ class W extends A {
   setColumns(t) {
     this._initialized || (this.init(), this._initialized = !0), this._columns = t, this._renderHeader(), this._sortKey && this._rows.length > 0 && this._applyFilterAndSort(), this._updateVirtualWindow();
   }
+  setData(t) {
+    return this.setRows(t);
+  }
   /**
    * Set rows data
    * @param {Array<Object>} rows
@@ -2554,9 +2153,9 @@ class W extends A {
         o.textContent = s.label;
         const l = document.createElement("span");
         l.className = "grid-sort-icon", l.style.marginLeft = "0.35rem", l.style.fontSize = "0.75rem", l.textContent = n && this._sortDir ? this._sortDir === "asc" ? "▲" : "▼" : "⇅", a.appendChild(o), a.appendChild(l);
-        const d = () => this._handleSort(s.key, a, l);
-        a.addEventListener("click", d), a.addEventListener("keydown", (h) => {
-          (h.key === "Enter" || h.key === " ") && (h.preventDefault(), d());
+        const h = () => this._handleSort(s.key, a, l);
+        a.addEventListener("click", h), a.addEventListener("keydown", (u) => {
+          (u.key === "Enter" || u.key === " ") && (u.preventDefault(), h());
         });
       } else
         a.textContent = s.label;
@@ -2591,39 +2190,39 @@ class W extends A {
     }
     const a = Math.max(0, Math.floor(t / this.rowHeight) - this.overscan), r = Math.min(i, Math.ceil((t + e) / this.rowHeight) + this.overscan), n = a * this.rowHeight, o = Math.max(0, (i - r) * this.rowHeight);
     this._tbody.style.transform = "";
-    const l = this._filteredRows.slice(a, r), d = document.createDocumentFragment();
+    const l = this._filteredRows.slice(a, r), h = document.createDocumentFragment();
     if (n > 0) {
-      const h = document.createElement("tr");
-      h.className = "grid-spacer grid-spacer-top", h.setAttribute("role", "presentation"), h.setAttribute("aria-hidden", "true"), h.style.cssText = `height: ${n}px; border: 0; padding: 0; margin: 0;`;
+      const u = document.createElement("tr");
+      u.className = "grid-spacer grid-spacer-top", u.setAttribute("role", "presentation"), u.setAttribute("aria-hidden", "true"), u.style.cssText = `height: ${n}px; border: 0; padding: 0; margin: 0;`;
       const p = document.createElement("td");
-      p.colSpan = s, p.style.cssText = `height: ${n}px; border: 0; padding: 0; margin: 0; line-height: 0; font-size: 0; background: transparent;`, h.appendChild(p), d.appendChild(h);
+      p.colSpan = s, p.style.cssText = `height: ${n}px; border: 0; padding: 0; margin: 0; line-height: 0; font-size: 0; background: transparent;`, u.appendChild(p), h.appendChild(u);
     }
-    if (l.forEach((h, p) => {
-      const f = a + p, g = this._selectedIds.has(h._id), y = document.createElement("tr");
-      y.setAttribute("role", "row"), y.setAttribute("aria-rowindex", String(f + 1)), y.setAttribute("data-row-id", h._id), y.style.height = `${this.rowHeight}px`, g && y.setAttribute("data-selected", "true");
-      const b = document.createElement("td");
-      b.setAttribute("role", "gridcell"), b.style.width = "44px", b.style.textAlign = "center";
-      const m = document.createElement("input");
-      m.type = "checkbox", m.checked = g, m.className = "ui-checkbox", m.setAttribute("aria-label", `Select row ${f + 1}`), m.addEventListener("click", (_) => {
-        _.stopPropagation(), this._handleRowSelect(h._id, f, _.shiftKey);
-      }), b.appendChild(m), y.appendChild(b), this._columns.forEach((_) => {
-        const v = document.createElement("td");
-        v.setAttribute("role", "gridcell"), _.width && (v.style.width = _.width), _.align && (v.style.textAlign = _.align);
-        const D = h[_.key];
+    if (l.forEach((u, p) => {
+      const f = a + p, v = this._selectedIds.has(u._id), y = document.createElement("tr");
+      y.setAttribute("role", "row"), y.setAttribute("aria-rowindex", String(f + 1)), y.setAttribute("data-row-id", u._id), y.style.height = `${this.rowHeight}px`, v && y.setAttribute("data-selected", "true");
+      const g = document.createElement("td");
+      g.setAttribute("role", "gridcell"), g.style.width = "44px", g.style.textAlign = "center";
+      const A = document.createElement("input");
+      A.type = "checkbox", A.checked = v, A.className = "ui-checkbox", A.setAttribute("aria-label", `Select row ${f + 1}`), A.addEventListener("click", (_) => {
+        _.stopPropagation(), this._handleRowSelect(u._id, f, _.shiftKey);
+      }), g.appendChild(A), y.appendChild(g), this._columns.forEach((_) => {
+        const b = document.createElement("td");
+        b.setAttribute("role", "gridcell"), _.width && (b.style.width = _.width), _.align && (b.style.textAlign = _.align);
+        const D = u[_.key];
         if (typeof _.render == "function") {
-          const w = _.render(D, h);
-          w instanceof HTMLElement ? v.appendChild(w) : v.innerHTML = String(w);
+          const x = _.render(D, u);
+          x instanceof HTMLElement ? b.appendChild(x) : b.innerHTML = String(x);
         } else
-          v.textContent = D != null ? String(D) : "";
-        y.appendChild(v);
-      }), d.appendChild(y);
+          b.textContent = D != null ? String(D) : "";
+        y.appendChild(b);
+      }), h.appendChild(y);
     }), o > 0) {
-      const h = document.createElement("tr");
-      h.className = "grid-spacer grid-spacer-bottom", h.setAttribute("role", "presentation"), h.setAttribute("aria-hidden", "true"), h.style.cssText = `height: ${o}px; border: 0; padding: 0; margin: 0;`;
+      const u = document.createElement("tr");
+      u.className = "grid-spacer grid-spacer-bottom", u.setAttribute("role", "presentation"), u.setAttribute("aria-hidden", "true"), u.style.cssText = `height: ${o}px; border: 0; padding: 0; margin: 0;`;
       const p = document.createElement("td");
-      p.colSpan = s, p.style.cssText = `height: ${o}px; border: 0; padding: 0; margin: 0; line-height: 0; font-size: 0; background: transparent;`, h.appendChild(p), d.appendChild(h);
+      p.colSpan = s, p.style.cssText = `height: ${o}px; border: 0; padding: 0; margin: 0; line-height: 0; font-size: 0; background: transparent;`, u.appendChild(p), h.appendChild(u);
     }
-    this._tbody.innerHTML = "", this._tbody.appendChild(d), this._updateSelectAllState(), this._updateFooter();
+    this._tbody.innerHTML = "", this._tbody.appendChild(h), this._updateSelectAllState(), this._updateFooter();
   }
   _handleRowSelect(t, e, i) {
     var s;
@@ -2682,7 +2281,7 @@ class W extends A {
   exportCsv(t = "export-grid.csv") {
     const e = this._selectedIds.size > 0 ? this._rows.filter((l) => this._selectedIds.has(l._id)) : this._filteredRows;
     if (e.length === 0) return;
-    const i = this._columns.map((l) => `"${l.label.replace(/"/g, '""')}"`).join(","), s = e.map((l) => this._columns.map((d) => `"${(l[d.key] != null ? String(l[d.key]) : "").replace(/"/g, '""')}"`).join(",")), a = [i, ...s].join(`
+    const i = this._columns.map((l) => `"${l.label.replace(/"/g, '""')}"`).join(","), s = e.map((l) => this._columns.map((h) => `"${(l[h.key] != null ? String(l[h.key]) : "").replace(/"/g, '""')}"`).join(",")), a = [i, ...s].join(`
 `), r = new Blob([a], { type: "text/csv;charset=utf-8;" }), n = URL.createObjectURL(r), o = document.createElement("a");
     o.setAttribute("href", n), o.setAttribute("download", t), o.style.display = "none", document.body.appendChild(o), o.click(), document.body.removeChild(o), URL.revokeObjectURL(n);
   }
@@ -2693,14 +2292,14 @@ class W extends A {
     if (this._streamTimer) return;
     this.setAttributeSafe(this, "streaming", "true");
     const s = e || (() => {
-      const a = ["BUY", "SELL", "TRANSFER", "SWAP"], r = ["BTC/USD", "ETH/USD", "SOL/USD", "NVDA", "AAPL", "GOOGL"], n = a[Math.floor(Math.random() * a.length)], o = r[Math.floor(Math.random() * r.length)], l = (Math.random() * 1e3 + 50).toFixed(2), d = (Math.random() * 5 + 0.1).toFixed(4);
+      const a = ["BUY", "SELL", "TRANSFER", "SWAP"], r = ["BTC/USD", "ETH/USD", "SOL/USD", "NVDA", "AAPL", "GOOGL"], n = a[Math.floor(Math.random() * a.length)], o = r[Math.floor(Math.random() * r.length)], l = (Math.random() * 1e3 + 50).toFixed(2), h = (Math.random() * 5 + 0.1).toFixed(4);
       return [{
         id: `stream-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
         timestamp: (/* @__PURE__ */ new Date()).toLocaleTimeString(),
         symbol: o,
         action: n,
         price: `$${l}`,
-        volume: d,
+        volume: h,
         status: Math.random() > 0.1 ? "Executed" : "Pending"
       }];
     });
@@ -2718,13 +2317,13 @@ class W extends A {
 }
 typeof customElements < "u" && (customElements.get("ui-data-grid") || customElements.define("ui-data-grid", W), customElements.get("nnui-data-grid") || customElements.define("nnui-data-grid", class extends W {
 }));
-class F extends A {
+class L extends m {
   constructor() {
     super();
     E(this, "_reposition", () => {
       if (!this.isOpen || !this._popover) return;
       const e = this._trigger && this._trigger.isConnected ? this._trigger : this.querySelector('[data-part="trigger"]');
-      e && P(e, this._popover, { placement: "bottom-start", offset: 8 });
+      e && B(e, this._popover, { placement: "bottom-start", offset: 8 });
     });
     this._startDate = null, this._endDate = null, this._hoverDate = null, this._viewYear = (/* @__PURE__ */ new Date()).getFullYear(), this._viewMonth = (/* @__PURE__ */ new Date()).getMonth(), this._selectingEnd = !1, typeof this.attachInternals == "function" && (this._internals = this.attachInternals());
   }
@@ -2812,7 +2411,7 @@ class F extends A {
       var o, l;
       n.newState === "open" ? (this.setAttributeSafe(this, "open", ""), (o = this._trigger) == null || o.setAttribute("aria-expanded", "true"), this._reposition(), typeof requestAnimationFrame == "function" && requestAnimationFrame(this._reposition), setTimeout(this._reposition, 15), this.dispatchCustomEvent("open")) : (this._lastClosedTime = Date.now(), this.removeAttributeSafe(this, "open"), (l = this._trigger) == null || l.setAttribute("aria-expanded", "false"), this.dispatchCustomEvent("close"));
     });
-    const r = ut(this._trigger, this._popover, {
+    const r = it(this._trigger, this._popover, {
       placement: "bottom-start",
       offset: 8
     });
@@ -2975,25 +2574,25 @@ class F extends A {
     for (let f = 0; f < a; f++)
       n += "<td></td>";
     let o = 1, l = a;
-    const d = this._normalizeDate(this._startDate), h = this._normalizeDate(this._endDate), p = this._normalizeDate(this._hoverDate);
+    const h = this._normalizeDate(this._startDate), u = this._normalizeDate(this._endDate), p = this._normalizeDate(this._hoverDate);
     for (; o <= r; ) {
       l === 7 && (n += "</tr><tr>", l = 0);
-      const f = new Date(i, s, o), g = this._normalizeDate(f), y = d && g.getTime() === d.getTime(), b = h && g.getTime() === h.getTime();
-      let m = !1;
-      if (d && h) {
-        const C = Math.min(d.getTime(), h.getTime()), k = Math.max(d.getTime(), h.getTime());
-        m = g.getTime() > C && g.getTime() < k;
-      } else if (d && p && this._selectingEnd) {
-        const C = Math.min(d.getTime(), p.getTime()), k = Math.max(d.getTime(), p.getTime());
-        m = g.getTime() > C && g.getTime() < k;
+      const f = new Date(i, s, o), v = this._normalizeDate(f), y = h && v.getTime() === h.getTime(), g = u && v.getTime() === u.getTime();
+      let A = !1;
+      if (h && u) {
+        const C = Math.min(h.getTime(), u.getTime()), k = Math.max(h.getTime(), u.getTime());
+        A = v.getTime() > C && v.getTime() < k;
+      } else if (h && p && this._selectingEnd) {
+        const C = Math.min(h.getTime(), p.getTime()), k = Math.max(h.getTime(), p.getTime());
+        A = v.getTime() > C && v.getTime() < k;
       }
       let _ = "";
-      y && b ? _ = "range-start range-end range-single" : y ? _ = "range-start" + (!h && !p ? " range-single" : "") : b ? _ = "range-end" : m && (_ = "in-range");
-      const v = _ ? `class="${_}"` : "";
-      let D = `data-date="${this._formatDate(f)}"`, w = "";
-      y ? w = 'data-range="start"' : b ? w = 'data-range="end"' : m && (w = 'data-range="in-range"'), n += `
-        <td ${v}>
-          <button type="button" class="range-cell-btn" ${D} ${w}>
+      y && g ? _ = "range-start range-end range-single" : y ? _ = "range-start" + (!u && !p ? " range-single" : "") : g ? _ = "range-end" : A && (_ = "in-range");
+      const b = _ ? `class="${_}"` : "";
+      let D = `data-date="${this._formatDate(f)}"`, x = "";
+      y ? x = 'data-range="start"' : g ? x = 'data-range="end"' : A && (x = 'data-range="in-range"'), n += `
+        <td ${b}>
+          <button type="button" class="range-cell-btn" ${D} ${x}>
             ${o}
           </button>
         </td>
@@ -3024,14 +2623,14 @@ class F extends A {
         o.stopPropagation();
         const l = n.getAttribute("data-date");
         if (!l) return;
-        const [d, h, p] = l.split("-").map(Number);
-        this._handleDateClick(new Date(d, h - 1, p));
+        const [h, u, p] = l.split("-").map(Number);
+        this._handleDateClick(new Date(h, u - 1, p));
       }), n.addEventListener("mouseenter", () => {
         if (this._selectingEnd) {
           const o = n.getAttribute("data-date");
           if (!o) return;
-          const [l, d, h] = o.split("-").map(Number);
-          this._updateHoverRange(new Date(l, d - 1, h));
+          const [l, h, u] = o.split("-").map(Number);
+          this._updateHoverRange(new Date(l, h - 1, u));
         }
       });
     });
@@ -3060,18 +2659,18 @@ class F extends A {
     if (!i || !s) return;
     const a = i.getTime(), r = s.getTime(), n = Math.min(a, r), o = Math.max(a, r);
     this._popover.querySelectorAll(".range-cell-btn[data-date]").forEach((f) => {
-      const g = f.getAttribute("data-date");
-      if (!g) return;
-      const [y, b, m] = g.split("-").map(Number), _ = new Date(y, b - 1, m).getTime(), v = f.closest("td");
-      f.removeAttribute("data-range"), v && (v.className = ""), a === r ? _ === a && (f.setAttribute("data-range", "start"), v && (v.className = "range-start range-end range-single")) : r > a ? _ === a ? (f.setAttribute("data-range", "start"), v && (v.className = "range-start")) : _ === r ? (f.setAttribute("data-range", "end"), v && (v.className = "range-end")) : _ > n && _ < o && (f.setAttribute("data-range", "in-range"), v && (v.className = "in-range")) : _ === r ? (f.setAttribute("data-range", "start"), v && (v.className = "range-start")) : _ === a ? (f.setAttribute("data-range", "end"), v && (v.className = "range-end")) : _ > n && _ < o && (f.setAttribute("data-range", "in-range"), v && (v.className = "in-range"));
+      const v = f.getAttribute("data-date");
+      if (!v) return;
+      const [y, g, A] = v.split("-").map(Number), _ = new Date(y, g - 1, A).getTime(), b = f.closest("td");
+      f.removeAttribute("data-range"), b && (b.className = ""), a === r ? _ === a && (f.setAttribute("data-range", "start"), b && (b.className = "range-start range-end range-single")) : r > a ? _ === a ? (f.setAttribute("data-range", "start"), b && (b.className = "range-start")) : _ === r ? (f.setAttribute("data-range", "end"), b && (b.className = "range-end")) : _ > n && _ < o && (f.setAttribute("data-range", "in-range"), b && (b.className = "in-range")) : _ === r ? (f.setAttribute("data-range", "start"), b && (b.className = "range-start")) : _ === a ? (f.setAttribute("data-range", "end"), b && (b.className = "range-end")) : _ > n && _ < o && (f.setAttribute("data-range", "in-range"), b && (b.className = "in-range"));
     });
-    const d = this._popover.querySelector(".range-summary-text span");
-    if (d) {
-      const f = new Date(n), g = new Date(o);
-      d.textContent = `${this._formatDisplayDate(f)} → ${this._formatDisplayDate(g)}`;
+    const h = this._popover.querySelector(".range-summary-text span");
+    if (h) {
+      const f = new Date(n), v = new Date(o);
+      h.textContent = `${this._formatDisplayDate(f)} → ${this._formatDisplayDate(v)}`;
     }
-    const h = this._popover.querySelector(".range-duration-badge"), p = Math.round(Math.abs((o - n) / (1e3 * 60 * 60 * 24))) + 1;
-    h && (h.textContent = `${p} day${p === 1 ? "" : "s"}`, h.style.display = "inline-flex");
+    const u = this._popover.querySelector(".range-duration-badge"), p = Math.round(Math.abs((o - n) / (1e3 * 60 * 60 * 24))) + 1;
+    u && (u.textContent = `${p} day${p === 1 ? "" : "s"}`, u.style.display = "inline-flex");
   }
   _resetHoverToStart() {
     if (!this._popover || !this._startDate) return;
@@ -3080,7 +2679,7 @@ class F extends A {
     this._popover.querySelectorAll(".range-cell-btn[data-date]").forEach((n) => {
       const o = n.getAttribute("data-date");
       if (!o) return;
-      const [l, d, h] = o.split("-").map(Number), p = new Date(l, d - 1, h).getTime(), f = n.closest("td");
+      const [l, h, u] = o.split("-").map(Number), p = new Date(l, h - 1, u).getTime(), f = n.closest("td");
       n.removeAttribute("data-range"), f && (f.className = ""), i && p === i && (n.setAttribute("data-range", "start"), f && (f.className = "range-start range-single"));
     });
     const a = this._popover.querySelector(".range-summary-text span");
@@ -3124,10 +2723,10 @@ class F extends A {
     super.disconnectedCallback(), typeof window < "u" && (window.removeEventListener("scroll", this._reposition, { capture: !0 }), window.removeEventListener("resize", this._reposition));
   }
 }
-E(F, "formAssociated", !0);
-typeof customElements < "u" && (customElements.get("ui-date-range-picker") || customElements.define("ui-date-range-picker", F), customElements.get("nnui-date-range-picker") || customElements.define("nnui-date-range-picker", class extends F {
+E(L, "formAssociated", !0);
+typeof customElements < "u" && (customElements.get("ui-date-range-picker") || customElements.define("ui-date-range-picker", L), customElements.get("nnui-date-range-picker") || customElements.define("nnui-date-range-picker", class extends L {
 }));
-class B extends A {
+class P extends m {
   static get observedAttributes() {
     return ["placeholder", "max-tags", "disabled", "delimiter", "name", "value"];
   }
@@ -3231,10 +2830,10 @@ class B extends A {
     this._tags = t ? t.split(",").map((e) => e.trim()).filter(Boolean) : [], this._render(), this._updateFormValue();
   }
 }
-E(B, "formAssociated", !0);
-typeof customElements < "u" && (customElements.get("ui-tags-input") || customElements.define("ui-tags-input", B), customElements.get("nnui-tags-input") || customElements.define("nnui-tags-input", class extends B {
+E(P, "formAssociated", !0);
+typeof customElements < "u" && (customElements.get("ui-tags-input") || customElements.define("ui-tags-input", P), customElements.get("nnui-tags-input") || customElements.define("nnui-tags-input", class extends P {
 }));
-class et extends A {
+class X extends m {
   static get observedAttributes() {
     return ["value", "name", "disabled", "size"];
   }
@@ -3274,7 +2873,7 @@ class et extends A {
     e === i || !this._initialized || (t === "value" || t === "disabled") && this._syncState();
   }
   _getSegments() {
-    return Array.from(this.querySelectorAll('[data-part="segment"], [role="radio"]'));
+    return Array.from(this.querySelectorAll('[data-part="segment"], [data-part="item"], [role="radio"]'));
   }
   _setupStructure() {
     const t = this._getSegments();
@@ -3332,22 +2931,22 @@ class et extends A {
       const i = e.findIndex((a) => a.getAttribute("data-value") === this.value);
       let s = -1;
       switch (t.key) {
-        case c.ARROW_RIGHT:
-        case c.ARROW_DOWN:
-          t.preventDefault(), s = x(i, e.length, 1, !0);
+        case d.ARROW_RIGHT:
+        case d.ARROW_DOWN:
+          t.preventDefault(), s = w(i, e.length, 1, !0);
           break;
-        case c.ARROW_LEFT:
-        case c.ARROW_UP:
-          t.preventDefault(), s = x(i, e.length, -1, !0);
+        case d.ARROW_LEFT:
+        case d.ARROW_UP:
+          t.preventDefault(), s = w(i, e.length, -1, !0);
           break;
-        case c.HOME:
+        case d.HOME:
           t.preventDefault(), s = 0;
           break;
-        case c.END:
+        case d.END:
           t.preventDefault(), s = e.length - 1;
           break;
-        case c.SPACE:
-        case c.ENTER: {
+        case d.SPACE:
+        case d.ENTER: {
           const a = t.target.closest('[data-part="segment"]');
           a && !a.hasAttribute("disabled") && (t.preventDefault(), this.select(a.getAttribute("data-value")));
           return;
@@ -3364,8 +2963,8 @@ class et extends A {
     e !== t && (this.value = t, this.dispatch("change", { value: t, previousValue: e }));
   }
 }
-E(et, "formAssociated", !0);
-class it extends A {
+E(X, "formAssociated", !0);
+class J extends m {
   static get observedAttributes() {
     return ["length", "value", "name", "disabled", "type", "mask"];
   }
@@ -3452,7 +3051,7 @@ class it extends A {
         }
         this.setAttributeSafe(e, "data-filled", a ? "true" : "false"), a && i < t.length - 1 && (t[i + 1].focus(), t[i + 1].select()), this._emitChange();
       }), this.listen(e, "keydown", (s) => {
-        this.disabled || (s.key === c.BACKSPACE ? !e.value && i > 0 ? (s.preventDefault(), t[i - 1].value = "", this.setAttributeSafe(t[i - 1], "data-filled", "false"), t[i - 1].focus(), this._emitChange()) : (this.setAttributeSafe(e, "data-filled", "false"), setTimeout(() => this._emitChange(), 0)) : s.key === c.ARROW_LEFT && i > 0 ? (s.preventDefault(), t[i - 1].focus(), t[i - 1].select()) : s.key === c.ARROW_RIGHT && i < t.length - 1 && (s.preventDefault(), t[i + 1].focus(), t[i + 1].select()));
+        this.disabled || (s.key === d.BACKSPACE ? !e.value && i > 0 ? (s.preventDefault(), t[i - 1].value = "", this.setAttributeSafe(t[i - 1], "data-filled", "false"), t[i - 1].focus(), this._emitChange()) : (this.setAttributeSafe(e, "data-filled", "false"), setTimeout(() => this._emitChange(), 0)) : s.key === d.ARROW_LEFT && i > 0 ? (s.preventDefault(), t[i - 1].focus(), t[i - 1].select()) : s.key === d.ARROW_RIGHT && i < t.length - 1 && (s.preventDefault(), t[i + 1].focus(), t[i + 1].select()));
       }), this.listen(e, "paste", (s) => {
         s.preventDefault();
         const a = s.clipboardData || window.clipboardData;
@@ -3492,8 +3091,8 @@ class it extends A {
     }), t.length > 0 && t[0].focus(), this._emitChange();
   }
 }
-E(it, "formAssociated", !0);
-class Ct extends A {
+E(J, "formAssociated", !0);
+class _t extends m {
   static get observedAttributes() {
     return ["active-step", "linear", "orientation", "persist", "sync"];
   }
@@ -3542,16 +3141,23 @@ class Ct extends A {
     e === i || !this._initialized || (t === "active-step" ? this._syncState() : t === "orientation" && this.setAttributeSafe("data-orientation", i));
   }
   _getSteps() {
-    return Array.from(this.querySelectorAll('[data-part="step"]'));
+    return Array.from(this.querySelectorAll('[data-part="step"]')).filter(
+      (t) => t.closest("ui-stepper, nnui-stepper") === this
+    );
   }
   _getPanels() {
-    return Array.from(this.querySelectorAll('[data-part="panel"]'));
+    return Array.from(this.querySelectorAll('[data-part="panel"]')).filter(
+      (t) => t.closest("ui-stepper, nnui-stepper") === this
+    );
   }
   _setupStructure() {
     const t = this._getSteps(), e = this.querySelector('[data-part="steplist"]');
     e && e.setAttribute("role", "list"), t.forEach((i, s) => {
       const a = parseInt(i.getAttribute("data-step"), 10) || s + 1;
-      i.setAttribute("data-step", String(a));
+      if (i.setAttribute("data-step", String(a)), !i.querySelector('[data-part="indicator"]')) {
+        const n = document.createElement("span");
+        n.setAttribute("data-part", "indicator"), n.textContent = String(a), i.prepend(n);
+      }
       const r = i.querySelector('[data-part="trigger"]') || i;
       (r.tagName.toLowerCase() === "button" || i === r) && !r.hasAttribute("type") && r.tagName.toLowerCase() === "button" && r.setAttribute("type", "button");
     }), !this.getAttribute("active-step") && t.length > 0 && this.setAttributeSafe("active-step", "1");
@@ -3560,22 +3166,22 @@ class Ct extends A {
     const t = this._getSteps(), e = this._getPanels(), i = this.activeStep, s = this.linear;
     t.forEach((a) => {
       const r = parseInt(a.getAttribute("data-step"), 10), n = r === i, o = r < i, l = r > i;
-      let d = "upcoming";
-      n ? d = "current" : o && (d = "completed"), this.setAttributeSafe(a, "data-state", d), n ? this.setAttributeSafe(a, "aria-current", "step") : this.removeAttributeSafe(a, "aria-current");
-      const h = a.querySelector('[data-part="indicator"]');
-      if (h)
-        if (this.setAttributeSafe(h, "data-state", d), o)
-          h.setAttribute("data-completed", "true"), h.hasAttribute("data-step-num") || h.setAttribute("data-step-num", h.textContent.trim() || String(r)), h.textContent = "✓";
+      let h = "upcoming";
+      n ? h = "current" : o && (h = "completed"), this.setAttributeSafe(a, "data-state", h), n ? this.setAttributeSafe(a, "aria-current", "step") : this.removeAttributeSafe(a, "aria-current");
+      const u = a.querySelector('[data-part="indicator"]');
+      if (u)
+        if (this.setAttributeSafe(u, "data-state", h), o)
+          u.setAttribute("data-completed", "true"), u.hasAttribute("data-step-num") || u.setAttribute("data-step-num", u.textContent.trim() || String(r)), u.textContent = "✓";
         else {
-          h.removeAttribute("data-completed");
-          const f = h.getAttribute("data-step-num");
-          f && (h.textContent = f);
+          u.removeAttribute("data-completed");
+          const f = u.getAttribute("data-step-num");
+          f && (u.textContent = f);
         }
       const p = a.querySelector('[data-part="trigger"]') || a;
       s && l ? (this.setAttributeSafe(p, "disabled", ""), this.setAttributeSafe(p, "aria-disabled", "true")) : (this.removeAttributeSafe(p, "disabled"), this.removeAttributeSafe(p, "aria-disabled"));
-    }), e.forEach((a) => {
-      const n = parseInt(a.getAttribute("data-step"), 10) === i;
-      this.setAttributeSafe(a, "data-state", n ? "active" : "inactive"), n ? (a.removeAttribute("hidden"), this.setAttributeSafe(a, "aria-hidden", "false")) : (a.setAttribute("hidden", ""), this.setAttributeSafe(a, "aria-hidden", "true"));
+    }), e.forEach((a, r) => {
+      const n = a.getAttribute("data-step") || a.getAttribute("data-value"), l = (n ? parseInt(n, 10) : r + 1) === i;
+      this.setAttributeSafe(a, "data-state", l ? "active" : "inactive"), l ? (a.removeAttribute("hidden"), this.setAttributeSafe(a, "aria-hidden", "false")) : (a.setAttribute("hidden", ""), this.setAttributeSafe(a, "aria-hidden", "true"));
     });
   }
   _bindEvents() {
@@ -3603,7 +3209,7 @@ class Ct extends A {
     this.goToStep(this.activeStep - 1);
   }
 }
-class Dt extends A {
+class mt extends m {
   static get observedAttributes() {
     return ["orientation", "disabled"];
   }
@@ -3620,7 +3226,11 @@ class Dt extends A {
     t ? this.setAttributeSafe("disabled", "") : this.removeAttributeSafe("disabled");
   }
   init() {
-    this.setAttributeSafe("data-ui", "resizable"), this._syncOrientation(), this._panels = Array.from(this.querySelectorAll('[data-part="panel"]')), this._handles = Array.from(this.querySelectorAll('[data-part="handle"], [role="separator"]')), this._initPanels(), this._bindEvents();
+    this.setAttributeSafe("data-ui", "resizable"), this._syncOrientation(), this._panels = Array.from(this.children).filter(
+      (t) => t.matches('[data-part="pane"], [data-part="panel"]')
+    ), this._handles = Array.from(this.children).filter(
+      (t) => t.matches('[data-part="handle"], [role="separator"]')
+    ), this._initPanels(), this._bindEvents();
   }
   attributeChangedCallback(t, e, i) {
     e === i || !this._initialized || t === "orientation" && this._syncOrientation();
@@ -3643,7 +3253,7 @@ class Dt extends A {
     } else
       this._sizes = e.map((i) => i / t * 100);
     this._applySizes(), this._handles.forEach((i, s) => {
-      i.setAttribute("role", "separator"), i.setAttribute("tabindex", this.disabled ? "-1" : "0"), i.setAttribute("aria-orientation", this.orientation), i.setAttribute("aria-valuenow", Math.round(this._sizes[s] || 50)), i.setAttribute("aria-valuemin", "10"), i.setAttribute("aria-valuemax", "90");
+      i.setAttribute("role", "separator"), i.setAttribute("tabindex", this.disabled ? "-1" : "0"), i.setAttribute("aria-orientation", this.orientation === "vertical" ? "horizontal" : "vertical"), i.setAttribute("aria-valuenow", Math.round(this._sizes[s] || 50)), i.setAttribute("aria-valuemin", "10"), i.setAttribute("aria-valuemax", "90");
     });
   }
   _applySizes() {
@@ -3656,18 +3266,18 @@ class Dt extends A {
     this._handles.forEach((t, e) => {
       let i = !1, s = 0, a = [];
       const r = (n) => {
-        var d;
+        var h;
         if (this.disabled || n.button !== 0) return;
-        n.preventDefault(), i = !0, (d = t.setPointerCapture) == null || d.call(t, n.pointerId), t.setAttribute("data-dragging", "true"), document.body.style.userSelect = "none", s = this.orientation === "vertical" ? n.clientY : n.clientX, a = [...this._sizes];
-        const o = (h) => {
+        n.preventDefault(), i = !0, (h = t.setPointerCapture) == null || h.call(t, n.pointerId), t.setAttribute("data-dragging", "true"), document.body.style.userSelect = "none", s = this.orientation === "vertical" ? n.clientY : n.clientX, a = [...this._sizes];
+        const o = (u) => {
           if (!i) return;
-          const f = (this.orientation === "vertical" ? h.clientY : h.clientX) - s, g = this.getBoundingClientRect(), y = this.orientation === "vertical" ? g.height : g.width;
+          const f = (this.orientation === "vertical" ? u.clientY : u.clientX) - s, v = this.getBoundingClientRect(), y = this.orientation === "vertical" ? v.height : v.width;
           if (y <= 0) return;
-          const b = f / y * 100;
-          this._adjustSizes(e, b, a);
-        }, l = (h) => {
+          const g = f / y * 100;
+          this._adjustSizes(e, g, a);
+        }, l = (u) => {
           var p;
-          i && (i = !1, (p = t.releasePointerCapture) == null || p.call(t, h.pointerId), t.removeAttribute("data-dragging"), document.body.style.userSelect = "", window.removeEventListener("pointermove", o), window.removeEventListener("pointerup", l), window.removeEventListener("pointercancel", l));
+          i && (i = !1, (p = t.releasePointerCapture) == null || p.call(t, u.pointerId), t.removeAttribute("data-dragging"), document.body.style.userSelect = "", window.removeEventListener("pointermove", o), window.removeEventListener("pointerup", l), window.removeEventListener("pointercancel", l));
         };
         window.addEventListener("pointermove", o), window.addEventListener("pointerup", l), window.addEventListener("pointercancel", l);
       };
@@ -3675,7 +3285,7 @@ class Dt extends A {
         if (this.disabled) return;
         const o = n.shiftKey ? 5 : 1;
         let l = 0;
-        this.orientation === "horizontal" ? n.key === c.ARROW_LEFT ? l = -o : n.key === c.ARROW_RIGHT && (l = o) : n.key === c.ARROW_UP ? l = -o : n.key === c.ARROW_DOWN && (l = o), l !== 0 && (n.preventDefault(), this._adjustSizes(e, l, this._sizes));
+        this.orientation === "horizontal" ? n.key === d.ARROW_LEFT ? l = -o : n.key === d.ARROW_RIGHT && (l = o) : n.key === d.ARROW_UP ? l = -o : n.key === d.ARROW_DOWN && (l = o), l !== 0 && (n.preventDefault(), this._adjustSizes(e, l, this._sizes));
       });
     });
   }
@@ -3686,14 +3296,14 @@ class Dt extends A {
     const r = 10, n = 90;
     let o = i[s] + e, l = i[a] - e;
     o < r ? (l -= r - o, o = r) : o > n && (l += o - n, o = n), l < r && (o -= r - l, l = r), this._sizes[s] = o, this._sizes[a] = l, this._applySizes();
-    const d = this._handles[t];
-    d && d.setAttribute("aria-valuenow", Math.round(o)), this.dispatch("resize", { sizes: [...this._sizes] });
+    const h = this._handles[t];
+    h && h.setAttribute("aria-valuenow", Math.round(o)), this.dispatch("resize", { sizes: [...this._sizes] });
   }
   getSizes() {
     return [...this._sizes || []];
   }
 }
-class Et extends A {
+class vt extends m {
   static get observedAttributes() {
     return ["accept", "multiple", "max-size", "disabled"];
   }
@@ -3732,7 +3342,16 @@ class Et extends A {
     t ? this.setAttributeSafe("disabled", "") : this.removeAttributeSafe("disabled");
   }
   init() {
-    this.setAttributeSafe("data-ui", "file-upload"), this._setupNativeInput(), this._bindEvents();
+    if (this.setAttributeSafe("data-ui", "file-upload"), !this.querySelector('[data-part="dropzone"]') && !this.querySelector('[data-part="trigger"]')) {
+      const t = document.createElement("div");
+      t.setAttribute("data-part", "dropzone"), t.innerHTML = `
+        <div style="text-align:center;padding:1.5rem;">
+          <div style="font-weight:500;margin-bottom:0.25rem;">Drop files here or click to browse</div>
+          <div style="font-size:0.75rem;color:var(--ui-text-muted);">${this.accept || "Any file type"}</div>
+        </div>
+      `, this.prepend(t);
+    }
+    this._setupNativeInput(), this._bindEvents();
   }
   _setupNativeInput() {
     let t = this.querySelector('input[type="file"]');
@@ -3787,8 +3406,8 @@ class Et extends A {
         if (!a.some((l) => {
           if (l.startsWith(".")) return n === l;
           if (l.endsWith("/*")) {
-            const d = l.replace("/*", "");
-            return r.type.startsWith(d);
+            const h = l.replace("/*", "");
+            return r.type.startsWith(h);
           }
           return r.type === l;
         })) {
@@ -3826,7 +3445,7 @@ class Et extends A {
     this._files = [], this._nativeInput && (this._nativeInput.value = ""), this._renderFileList(), this.dispatch("change", { files: [] });
   }
 }
-class It extends A {
+class yt extends m {
   static get observedAttributes() {
     return ["disabled"];
   }
@@ -3863,15 +3482,15 @@ class It extends A {
       const e = this._getItems().filter((s) => !s.hasAttribute("disabled"));
       if (e.length === 0) return;
       const i = e.indexOf(document.activeElement);
-      if (t.key === c.ARROW_DOWN) {
+      if (t.key === d.ARROW_DOWN) {
         t.preventDefault();
         const s = i < e.length - 1 ? i + 1 : 0;
         e[s].focus();
-      } else if (t.key === c.ARROW_UP) {
+      } else if (t.key === d.ARROW_UP) {
         t.preventDefault();
         const s = i > 0 ? i - 1 : e.length - 1;
         e[s].focus();
-      } else t.key === c.ESCAPE && (t.preventDefault(), this.close());
+      } else t.key === d.ESCAPE && (t.preventDefault(), this.close());
     }), this.listen(this._menu, "toggle", (t) => {
       const e = t.newState === "open";
       this.setAttributeSafe(this._menu, "data-state", e ? "open" : "closed"), e ? this.dispatch("open") : this.dispatch("close");
@@ -3893,7 +3512,7 @@ class It extends A {
     const i = this._menu.offsetWidth || 180, s = this._menu.offsetHeight || 150, a = window.innerWidth, r = window.innerHeight;
     let n = t, o = e;
     n + i > a && (n = Math.max(10, t - i)), o + s > r && (o = Math.max(10, e - s)), this._menu.style.left = `${n}px`, this._menu.style.top = `${o}px`;
-    const l = this._getItems().filter((d) => !d.hasAttribute("disabled"));
+    const l = this._getItems().filter((h) => !h.hasAttribute("disabled"));
     l.length > 0 && setTimeout(() => l[0].focus(), 10), this.dispatch("open", { x: n, y: o });
   }
   close() {
@@ -3910,7 +3529,7 @@ class It extends A {
     }
   }
 }
-class Tt extends A {
+class At extends m {
   static get observedAttributes() {
     return ["delay", "disabled"];
   }
@@ -3949,10 +3568,16 @@ class Tt extends A {
       const i = e.querySelector('[data-part="trigger"]'), s = e.querySelector('[data-part="content"]');
       !i || !s || (this.listen(i, "click", (a) => {
         if (this.disabled) return;
-        a.preventDefault(), i.getAttribute("aria-expanded") === "true" ? this.closeItem(e) : this.openItem(e);
+        if (a.preventDefault(), this._justOpenedByHover === e) {
+          this._justOpenedByHover = null;
+          return;
+        }
+        i.getAttribute("aria-expanded") === "true" ? this.closeItem(e) : this.openItem(e);
       }), this.listen(e, "mouseenter", () => {
         this.disabled || (clearTimeout(this._hoverTimeout), this._hoverTimeout = setTimeout(() => {
-          this.openItem(e);
+          this._justOpenedByHover = e, this.openItem(e), setTimeout(() => {
+            this._justOpenedByHover === e && (this._justOpenedByHover = null);
+          }, 350);
         }, this.delay));
       }), this.listen(e, "mouseleave", () => {
         this.disabled || (clearTimeout(this._hoverTimeout), this._hoverTimeout = setTimeout(() => {
@@ -3963,22 +3588,22 @@ class Tt extends A {
       if (this.disabled) return;
       const i = this._getTriggers(), s = i.indexOf(document.activeElement);
       if (s !== -1) {
-        if (e.key === c.ARROW_RIGHT) {
+        if (e.key === d.ARROW_RIGHT) {
           e.preventDefault();
-          const a = x(s, i.length, 1, !0);
+          const a = w(s, i.length, 1, !0);
           i[a].focus();
-        } else if (e.key === c.ARROW_LEFT) {
+        } else if (e.key === d.ARROW_LEFT) {
           e.preventDefault();
-          const a = x(s, i.length, -1, !0);
+          const a = w(s, i.length, -1, !0);
           i[a].focus();
-        } else if (e.key === c.ARROW_DOWN) {
+        } else if (e.key === d.ARROW_DOWN) {
           e.preventDefault();
           const a = i[s].closest('[data-part="item"]');
           this.openItem(a);
           const r = a.querySelector('[data-part="content"] a, [data-part="content"] button');
           r == null || r.focus();
         }
-      } else if (e.key === c.ESCAPE && this._activeItem) {
+      } else if (e.key === d.ESCAPE && this._activeItem) {
         e.preventDefault();
         const a = this._activeItem.querySelector('[data-part="trigger"]');
         this.closeItem(this._activeItem), a == null || a.focus();
@@ -4002,7 +3627,7 @@ class Tt extends A {
     this._getItems().forEach((t) => this.closeItem(t));
   }
 }
-class Mt extends A {
+class St extends m {
   static get observedAttributes() {
     return ["selection-mode", "disabled"];
   }
@@ -4059,15 +3684,15 @@ class Mt extends A {
       if (!i) return;
       const s = e.indexOf(i);
       switch (t.key) {
-        case c.ARROW_DOWN: {
+        case d.ARROW_DOWN: {
           t.preventDefault(), s < e.length - 1 && this._focusItem(e[s + 1]);
           break;
         }
-        case c.ARROW_UP: {
+        case d.ARROW_UP: {
           t.preventDefault(), s > 0 && this._focusItem(e[s - 1]);
           break;
         }
-        case c.ARROW_RIGHT: {
+        case d.ARROW_RIGHT: {
           if (t.preventDefault(), i.querySelector(':scope > [data-part="group"], :scope > ul, :scope > ol'))
             if (i.getAttribute("aria-expanded") === "false")
               this.expandItem(i);
@@ -4077,7 +3702,7 @@ class Mt extends A {
             }
           break;
         }
-        case c.ARROW_LEFT: {
+        case d.ARROW_LEFT: {
           if (t.preventDefault(), i.querySelector(':scope > [data-part="group"], :scope > ul, :scope > ol') && i.getAttribute("aria-expanded") === "true")
             this.collapseItem(i);
           else {
@@ -4086,16 +3711,16 @@ class Mt extends A {
           }
           break;
         }
-        case c.HOME: {
+        case d.HOME: {
           t.preventDefault(), e.length > 0 && this._focusItem(e[0]);
           break;
         }
-        case c.END: {
+        case d.END: {
           t.preventDefault(), e.length > 0 && this._focusItem(e[e.length - 1]);
           break;
         }
-        case c.ENTER:
-        case c.SPACE: {
+        case d.ENTER:
+        case d.SPACE: {
           t.preventDefault(), i.querySelector(':scope > [data-part="group"], :scope > ul, :scope > ol') ? this.toggleItem(i) : this.selectItem(i);
           break;
         }
@@ -4127,7 +3752,7 @@ class Mt extends A {
     this.dispatch("select", { item: t, value: i, selected: !e });
   }
 }
-class qt extends A {
+class xt extends m {
   static get observedAttributes() {
     return ["max-rows", "loading", "disabled", "placeholder", "persist", "sync"];
   }
@@ -4223,8 +3848,8 @@ class qt extends A {
         for (let o = 0; o < r.items.length; o++) {
           const l = r.items[o];
           if (l.kind === "file") {
-            const d = l.getAsFile();
-            d && n.push(d);
+            const h = l.getAsFile();
+            h && n.push(h);
           }
         }
       n.length > 0 && this.dispatch("filepaste", { files: n });
@@ -4269,7 +3894,7 @@ class qt extends A {
     this.value = "", this._syncState();
   }
 }
-class st extends A {
+class Z extends m {
   static get observedAttributes() {
     return ["value", "name", "format", "disabled"];
   }
@@ -4313,6 +3938,21 @@ class st extends A {
     e === i || !this._initialized || (t === "value" ? this._syncState() : t === "disabled" && this._syncState());
   }
   _setupStructure() {
+    if (!this.querySelector('[data-part="trigger"]') && !this.querySelector('[data-part="popover"]')) {
+      const e = document.createElement("button");
+      e.type = "button", e.setAttribute("data-part", "trigger"), e.innerHTML = `<span data-part="swatch" style="background:${this.value}"></span><span data-part="value-display">${this.value}</span>`;
+      const i = document.createElement("div");
+      i.setAttribute("data-part", "popover"), i.innerHTML = `
+        <div data-part="swatches">
+          ${["#6366f1", "#ec4899", "#10b981", "#f59e0b", "#3b82f6", "#ef4444", "#18181b"].map(
+        (s) => `<button type="button" data-part="preset" data-color="${s}" style="background:${s}" aria-label="${s}"></button>`
+      ).join("")}
+        </div>
+        <div data-part="input-row">
+          <input type="text" data-part="hex-input" value="${this.value}" aria-label="Hex color" />
+        </div>
+      `, this.appendChild(e), this.appendChild(i);
+    }
     if (this.name && !this.querySelector('input[type="hidden"]')) {
       const e = document.createElement("input");
       e.type = "hidden", e.name = this.name, e.value = this.value, this.appendChild(e), this._hiddenInput = e;
@@ -4322,30 +3962,35 @@ class st extends A {
     t && (t.removeAttribute("popover"), t.setAttribute("data-state", "closed"));
   }
   _syncState() {
-    const t = this.value, e = this.querySelector('[data-part="swatch"]'), i = this.querySelector('[data-part="hex-input"], [data-part="input"]');
-    this.querySelector('[data-part="popover"]'), e && (e.style.backgroundColor = t, e.setAttribute("aria-label", `Selected color: ${t}`)), i && i !== document.activeElement && (i.value = t), this._hiddenInput && (this._hiddenInput.value = t), this._updateFormValue(), this.disabled ? (e == null || e.setAttribute("disabled", ""), i == null || i.setAttribute("disabled", "")) : (e == null || e.removeAttribute("disabled"), i == null || i.removeAttribute("disabled"));
+    const t = this.value, e = this.querySelector('[data-part="swatch"]'), i = this.querySelector('[data-part="value-display"]'), s = this.querySelector('[data-part="hex-input"], [data-part="input"]');
+    this.querySelector('[data-part="popover"]'), e && (e.style.backgroundColor = t, e.setAttribute("aria-label", `Selected color: ${t}`)), i && (i.textContent = t), s && s !== document.activeElement && (s.value = t, s.removeAttribute("aria-invalid")), this._hiddenInput && (this._hiddenInput.value = t), this._updateFormValue(), this.disabled ? (e == null || e.setAttribute("disabled", ""), s == null || s.setAttribute("disabled", "")) : (e == null || e.removeAttribute("disabled"), s == null || s.removeAttribute("disabled"));
   }
   _bindEvents() {
-    const t = this.querySelector('[data-part="swatch"]'), e = this.querySelector('[data-part="popover"]'), i = this.querySelector('[data-part="hex-input"], [data-part="input"]'), s = this.querySelector('[data-part="eyedropper-btn"]'), a = this.querySelector('[data-part="hue-slider"]');
-    t && this.listen(t, "click", (r) => {
-      this.disabled || (r.preventDefault(), this.toggle());
-    }), i && (this.listen(i, "input", () => {
-      let r = i.value.trim();
-      !r.startsWith("#") && r.length === 6 && (r = `#${r}`), (/^#[0-9A-Fa-f]{6}$/.test(r) || /^#[0-9A-Fa-f]{3}$/.test(r)) && this.setValue(r);
-    }), this.listen(i, "change", () => {
+    const t = this.querySelector('[data-part="trigger"]'), e = this.querySelector('[data-part="swatch"]'), i = this.querySelector('[data-part="popover"]'), s = this.querySelector('[data-part="hex-input"], [data-part="input"]'), a = this.querySelector('[data-part="eyedropper-btn"]'), r = this.querySelector('[data-part="hue-slider"]'), n = t || e;
+    n && this.listen(n, "click", (o) => {
+      this.disabled || (o.preventDefault(), this.toggle());
+    }), s && (this.listen(s, "input", () => {
+      let o = s.value.trim();
+      !o.startsWith("#") && o.length === 6 && (o = `#${o}`), /^#[0-9A-Fa-f]{6}$/.test(o) || /^#[0-9A-Fa-f]{3}$/.test(o) ? (s.removeAttribute("aria-invalid"), this.setValue(o)) : o.length > 0 && s.setAttribute("aria-invalid", "true");
+    }), this.listen(s, "change", () => {
       this.dispatch("change", { value: this.value });
-    })), s && (typeof window < "u" && "EyeDropper" in window ? this.listen(s, "click", async (r) => {
-      r.preventDefault();
+    })), a && (typeof window < "u" && "EyeDropper" in window ? this.listen(a, "click", async (o) => {
+      o.preventDefault();
       try {
-        const o = await new window.EyeDropper().open();
-        o != null && o.sRGBHex && (this.setValue(o.sRGBHex), this.dispatch("change", { value: o.sRGBHex }));
+        const h = await new window.EyeDropper().open();
+        h != null && h.sRGBHex && (this.setValue(h.sRGBHex), this.dispatch("change", { value: h.sRGBHex }));
       } catch {
       }
-    }) : s.style.display = "none"), a && this.listen(a, "input", () => {
-      const n = `hsl(${a.value}, 80%, 50%)`;
-      this.setValue(n);
-    }), this.listen(document, "pointerdown", (r) => {
-      this.isOpen && !this.contains(r.target) && !(e != null && e.contains(r.target)) && this.close();
+    }) : a.style.display = "none"), r && this.listen(r, "input", () => {
+      const l = `hsl(${r.value}, 80%, 50%)`;
+      this.setValue(l);
+    }), i && this.listen(i, "click", (o) => {
+      const l = o.target.closest('[data-part="preset"], [data-part="swatch-preset"]');
+      if (!l || this.disabled) return;
+      const h = l.getAttribute("data-color") || l.getAttribute("data-value");
+      h && (o.preventDefault(), this.setValue(h), this.dispatch("change", { value: h }));
+    }), this.listen(document, "pointerdown", (o) => {
+      this.isOpen && !this.contains(o.target) && !(i != null && i.contains(o.target)) && this.close();
     });
   }
   setValue(t) {
@@ -4370,19 +4015,25 @@ class st extends A {
     t && (t.setAttribute("data-state", "closed"), this.dispatch("close"));
   }
 }
-E(st, "formAssociated", !0);
-class Ot extends A {
+E(Z, "formAssociated", !0);
+class wt extends m {
   static get observedAttributes() {
-    return ["data", "color", "stroke-width", "fill", "hoverable", "height", "width", "smooth"];
+    return ["data", "values", "color", "stroke-width", "fill", "hoverable", "height", "width", "smooth"];
   }
   get data() {
-    const t = this.getAttribute("data") || "";
+    const t = this.getAttribute("data") || this.getAttribute("values") || "";
     if (!t) return this._dataArray || [];
     try {
       if (t.startsWith("[")) return JSON.parse(t);
     } catch {
     }
     return t.split(/[\s,]+/).map((e) => parseFloat(e)).filter((e) => !isNaN(e));
+  }
+  get values() {
+    return this.data;
+  }
+  set values(t) {
+    this.data = t;
   }
   set data(t) {
     Array.isArray(t) ? (this._dataArray = t, this.setAttributeSafe("data", JSON.stringify(t))) : typeof t == "string" ? this.setAttributeSafe("data", t) : this.removeAttributeSafe("data"), this._render();
@@ -4442,35 +4093,35 @@ class Ot extends A {
       this.innerHTML = "";
       return;
     }
-    const e = Math.min(...t), i = Math.max(...t), s = i === e ? 1 : i - e, a = 160, r = 48, n = 4, o = a - n * 2, l = r - n * 2, d = t.map((b, m) => {
-      const _ = n + m / (t.length - 1) * o, v = r - n - (b - e) / s * l;
-      return { x: _, y: v, val: b, idx: m };
+    const e = Math.min(...t), i = Math.max(...t), s = i === e ? 1 : i - e, a = 160, r = 48, n = 4, o = a - n * 2, l = r - n * 2, h = t.map((g, A) => {
+      const _ = n + A / (t.length - 1) * o, b = r - n - (g - e) / s * l;
+      return { x: _, y: b, val: g, idx: A };
     });
-    this._points = d;
-    let h = this.color;
-    h === "auto" && (h = t[t.length - 1] >= t[0] ? "var(--ui-color-success-500, #10b981)" : "var(--ui-color-danger-500, #ef4444)");
+    this._points = h;
+    let u = this.color;
+    u === "auto" && (u = t[t.length - 1] >= t[0] ? "var(--ui-color-success-500, #10b981)" : "var(--ui-color-danger-500, #ef4444)");
     let p = "";
-    if (this.smooth && d.length > 2) {
-      p = `M ${d[0].x} ${d[0].y}`;
-      for (let b = 0; b < d.length - 1; b++) {
-        const m = d[b === 0 ? 0 : b - 1], _ = d[b], v = d[b + 1], D = d[b + 2 < d.length ? b + 2 : b + 1], w = _.x + (v.x - m.x) / 6, C = _.y + (v.y - m.y) / 6, k = v.x - (D.x - _.x) / 6, L = v.y - (D.y - _.y) / 6;
-        p += ` C ${w.toFixed(1)} ${C.toFixed(1)}, ${k.toFixed(1)} ${L.toFixed(1)}, ${v.x.toFixed(1)} ${v.y.toFixed(1)}`;
+    if (this.smooth && h.length > 2) {
+      p = `M ${h[0].x} ${h[0].y}`;
+      for (let g = 0; g < h.length - 1; g++) {
+        const A = h[g === 0 ? 0 : g - 1], _ = h[g], b = h[g + 1], D = h[g + 2 < h.length ? g + 2 : g + 1], x = _.x + (b.x - A.x) / 6, C = _.y + (b.y - A.y) / 6, k = b.x - (D.x - _.x) / 6, N = b.y - (D.y - _.y) / 6;
+        p += ` C ${x.toFixed(1)} ${C.toFixed(1)}, ${k.toFixed(1)} ${N.toFixed(1)}, ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
       }
     } else
-      p = d.map((b, m) => `${m === 0 ? "M" : "L"} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`).join(" ");
-    const f = `${p} L ${d[d.length - 1].x.toFixed(1)} ${r} L ${d[0].x.toFixed(1)} ${r} Z`, g = `spark-grad-${this._uniqueId}`, y = ((t[t.length - 1] - t[0]) / (Math.abs(t[0]) || 1) * 100).toFixed(1);
+      p = h.map((g, A) => `${A === 0 ? "M" : "L"} ${g.x.toFixed(1)} ${g.y.toFixed(1)}`).join(" ");
+    const f = `${p} L ${h[h.length - 1].x.toFixed(1)} ${r} L ${h[0].x.toFixed(1)} ${r} Z`, v = `spark-grad-${this._uniqueId}`, y = ((t[t.length - 1] - t[0]) / (Math.abs(t[0]) || 1) * 100).toFixed(1);
     this.setAttributeSafe("aria-label", `Trend sparkline: ${t.length} points, ending at ${t[t.length - 1]} (${y}% change)`), this.innerHTML = `
       <svg viewBox="0 0 ${a} ${r}" preserveAspectRatio="none" data-part="svg" style="width: 100%; height: 100%; display: block; overflow: visible;">
         <defs>
-          <linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="${h}" stop-opacity="0.32" />
-            <stop offset="100%" stop-color="${h}" stop-opacity="0.0" />
+          <linearGradient id="${v}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${u}" stop-opacity="0.32" />
+            <stop offset="100%" stop-color="${u}" stop-opacity="0.0" />
           </linearGradient>
         </defs>
-        ${this.fill === "gradient" ? `<path data-part="area" d="${f}" fill="url(#${g})" />` : ""}
-        ${this.fill === "solid" ? `<path data-part="area" d="${f}" fill="${h}" opacity="0.15" />` : ""}
-        <path data-part="line" d="${p}" fill="none" stroke="${h}" stroke-width="${this.strokeWidth}" stroke-linecap="round" stroke-linejoin="round" />
-        <circle data-part="cursor-dot" r="4" fill="${h}" stroke="#ffffff" stroke-width="2" style="display: none; transition: transform var(--ui-transition-spring-snappy, 150ms ease);" />
+        ${this.fill === "gradient" ? `<path data-part="area" d="${f}" fill="url(#${v})" />` : ""}
+        ${this.fill === "solid" ? `<path data-part="area" d="${f}" fill="${u}" opacity="0.15" />` : ""}
+        <path data-part="line" d="${p}" fill="none" stroke="${u}" stroke-width="${this.strokeWidth}" stroke-linecap="round" stroke-linejoin="round" />
+        <circle data-part="cursor-dot" r="4" fill="${u}" stroke="#ffffff" stroke-width="2" style="display: none; transition: transform var(--ui-transition-spring-snappy, 150ms ease);" />
       </svg>
       <div data-part="tooltip" style="display: none; position: absolute; pointer-events: none; z-index: 10; font-family: var(--ui-font-mono, monospace); font-size: 0.7rem; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: var(--ui-bg-surface-elevated, #18181b); color: var(--ui-text-primary, #ffffff); border: 1px solid var(--ui-border-default, #27272a); box-shadow: var(--ui-shadow-md, 0 4px 6px rgba(0,0,0,0.1)); transform: translate(-50%, -125%); white-space: nowrap;"></div>
     `, this._cursorDot = this.querySelector('[data-part="cursor-dot"]'), this._tooltip = this.querySelector('[data-part="tooltip"]');
@@ -4499,7 +4150,7 @@ class Ot extends A {
     this._cursorDot && (this._cursorDot.style.display = "none"), this._tooltip && (this._tooltip.style.display = "none");
   }
 }
-class Rt extends A {
+class kt extends m {
   static get observedAttributes() {
     return ["position", "distance", "max-scale", "orientation"];
   }
@@ -4543,7 +4194,7 @@ class Rt extends A {
     const t = this._getItems();
     let e = !1;
     t.forEach((i, s) => {
-      this.setAttributeSafe(i, "data-part", "item"), this.setAttributeSafe(i, "tabindex", s === 0 ? "0" : "-1"), (i.hasAttribute("active") || i.getAttribute("data-active") === "true" || i.getAttribute("aria-selected") === "true") && !e && (this.setAttributeSafe(i, "data-active", "true"), this.setAttributeSafe(i, "aria-selected", "true"), this._activeIndex = s, e = !0);
+      this.setAttributeSafe(i, "data-part", "item"), this.setAttributeSafe(i, "tabindex", s === 0 ? "0" : "-1"), (i.hasAttribute("active") || i.getAttribute("data-active") === "true" || i.getAttribute("data-state") === "active" || i.getAttribute("aria-selected") === "true" || i.getAttribute("aria-current") === "page") && !e && (this.setAttributeSafe(i, "data-active", "true"), this._activeIndex = s, e = !0);
       const r = i.getAttribute("data-label");
       if (r && !i.querySelector('[data-part="label"]')) {
         const o = document.createElement("span");
@@ -4568,8 +4219,8 @@ class Rt extends A {
       this._getItems().forEach((r) => {
         const n = r.getBoundingClientRect(), o = n.left + n.width / 2, l = Math.abs(e - o);
         if (l < i) {
-          const d = Math.cos(l / i * (Math.PI / 2)), h = 1 + (s - 1) * d;
-          r.style.setProperty("--dock-scale", h.toFixed(3)), r.style.setProperty("--dock-translate-y", `${(-1 * (h - 1) * 16).toFixed(1)}px`);
+          const h = Math.cos(l / i * (Math.PI / 2)), u = 1 + (s - 1) * h;
+          r.style.setProperty("--dock-scale", u.toFixed(3)), r.style.setProperty("--dock-translate-y", `${(-1 * (u - 1) * 16).toFixed(1)}px`);
         } else
           r.style.setProperty("--dock-scale", "1"), r.style.setProperty("--dock-translate-y", "0px");
       });
@@ -4585,23 +4236,23 @@ class Rt extends A {
     if (e.length === 0) return;
     let i = this._activeIndex;
     switch (t.key) {
-      case c.ARROW_RIGHT:
-      case c.ARROW_DOWN:
-        t.preventDefault(), i = x(this._activeIndex, e.length, 1, !0);
+      case d.ARROW_RIGHT:
+      case d.ARROW_DOWN:
+        t.preventDefault(), i = w(this._activeIndex, e.length, 1, !0);
         break;
-      case c.ARROW_LEFT:
-      case c.ARROW_UP:
-        t.preventDefault(), i = x(this._activeIndex, e.length, -1, !0);
+      case d.ARROW_LEFT:
+      case d.ARROW_UP:
+        t.preventDefault(), i = w(this._activeIndex, e.length, -1, !0);
         break;
-      case c.HOME:
+      case d.HOME:
         t.preventDefault(), i = 0;
         break;
-      case c.END:
+      case d.END:
         t.preventDefault(), i = e.length - 1;
         break;
-      case c.ENTER:
-      case c.SPACE:
-      case c.SPACEBAR:
+      case d.ENTER:
+      case d.SPACE:
+      case d.SPACEBAR:
         t.preventDefault(), e[this._activeIndex] && e[this._activeIndex].click();
         return;
       default:
@@ -4614,8 +4265,8 @@ class Rt extends A {
     const e = t.target.closest('[data-part="item"], button, a');
     if (!e || !this.contains(e)) return;
     const i = this._getItems(), s = i.indexOf(e);
-    s >= 0 && (this._activeIndex = s, V(i, s, !1), i.forEach((l, d) => {
-      d === s ? (this.setAttributeSafe(l, "data-active", "true"), this.setAttributeSafe(l, "aria-selected", "true")) : (this.removeAttributeSafe(l, "data-active"), this.removeAttributeSafe(l, "aria-selected"));
+    s >= 0 && (this._activeIndex = s, V(i, s, !1), i.forEach((l, h) => {
+      h === s ? (this.setAttributeSafe(l, "data-active", "true"), this.setAttributeSafe(l, "aria-selected", "true")) : (this.removeAttributeSafe(l, "data-active"), this.removeAttributeSafe(l, "aria-selected"));
     }));
     const a = ((n = (r = e.querySelector('[data-part="label"]')) == null ? void 0 : r.textContent) == null ? void 0 : n.trim()) || e.getAttribute("data-label") || e.getAttribute("aria-label") || "";
     this.dispatch("select", {
@@ -4626,7 +4277,7 @@ class Rt extends A {
     });
   }
 }
-class $t extends A {
+class Ct extends m {
   static get observedAttributes() {
     return ["orientation", "active-step"];
   }
@@ -4690,7 +4341,7 @@ class $t extends A {
     });
   }
 }
-class Pt extends A {
+class Dt extends m {
   static get observedAttributes() {
     return ["status", "duration", "open", "collapsed", "auto-collapse", "collapsible", "auto-scroll"];
   }
@@ -4839,7 +4490,7 @@ class Pt extends A {
       }
       this.collapsible && (this.open = !this.open, this.dispatch("toggle", { open: this.open, duration: this.duration }));
     }), this.listen(t, "keydown", (i) => {
-      (i.key === c.ENTER || i.key === c.SPACE || i.key === c.SPACEBAR) && (i.preventDefault(), this.collapsible && (this.open = !this.open, this.dispatch("toggle", { open: this.open, duration: this.duration })));
+      (i.key === d.ENTER || i.key === d.SPACE || i.key === d.SPACEBAR) && (i.preventDefault(), this.collapsible && (this.open = !this.open, this.dispatch("toggle", { open: this.open, duration: this.duration })));
     }));
     const e = this.querySelector('[data-part="copy"]');
     e && this.listen(e, "click", (i) => {
@@ -4863,7 +4514,7 @@ class Pt extends A {
     }, 1600);
   }
 }
-class Lt extends A {
+class Et extends m {
   static get observedAttributes() {
     return ["name", "tool-name", "status", "latency", "open", "collapsible"];
   }
@@ -4964,12 +4615,12 @@ class Lt extends A {
         </svg>
         <span data-part="copy-label">Copy</span>
       `;
-      const d = document.createElement("button");
-      d.setAttribute("data-part", "toggle"), d.setAttribute("type", "button"), d.setAttribute("title", "Toggle inspector tray"), d.setAttribute("aria-label", "Toggle inspector tray"), d.innerHTML = `
+      const h = document.createElement("button");
+      h.setAttribute("data-part", "toggle"), h.setAttribute("type", "button"), h.setAttribute("title", "Toggle inspector tray"), h.setAttribute("aria-label", "Toggle inspector tray"), h.innerHTML = `
         <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2.2">
           <polyline points="6 9 12 15 18 9"/>
         </svg>
-      `, n.appendChild(o), n.appendChild(l), n.appendChild(d), t.appendChild(e), t.appendChild(n), this.prepend(t);
+      `, n.appendChild(o), n.appendChild(l), n.appendChild(h), t.appendChild(e), t.appendChild(n), this.prepend(t);
     }
   }
   _getToolIcon(t) {
@@ -5017,7 +4668,7 @@ class Lt extends A {
     t && (this.listen(t, "click", (s) => {
       s.target.closest('[data-part="retry"]') || s.target.closest('[data-part="copy"]') || this.collapsible && (this.open = !this.open, this.dispatch("toggle", { open: this.open, name: this.name, status: this.status }));
     }), this.listen(t, "keydown", (s) => {
-      (s.key === c.ENTER || s.key === c.SPACE || s.key === c.SPACEBAR) && (s.preventDefault(), this.collapsible && (this.open = !this.open, this.dispatch("toggle", { open: this.open, name: this.name, status: this.status })));
+      (s.key === d.ENTER || s.key === d.SPACE || s.key === d.SPACEBAR) && (s.preventDefault(), this.collapsible && (this.open = !this.open, this.dispatch("toggle", { open: this.open, name: this.name, status: this.status })));
     }));
     const e = this.querySelector('[data-part="retry"]');
     e && this.listen(e, "click", (s) => {
@@ -5056,7 +4707,7 @@ class Lt extends A {
     }, 1600);
   }
 }
-class Nt extends A {
+class It extends m {
   static get observedAttributes() {
     return ["severity", "status", "action-name"];
   }
@@ -5161,7 +4812,7 @@ class Nt extends A {
       var i, s, a;
       if (this.status !== "pending" || t.ctrlKey || t.metaKey || t.altKey) return;
       const e = (s = (i = t.target) == null ? void 0 : i.tagName) == null ? void 0 : s.toLowerCase();
-      e === "input" || e === "textarea" || e === "select" || (a = t.target) != null && a.isContentEditable || (t.key === "a" || t.key === "A" ? (t.preventDefault(), this.approve()) : (t.key === c.ESCAPE || t.key === "r" || t.key === "R") && (t.preventDefault(), this.reject()));
+      e === "input" || e === "textarea" || e === "select" || (a = t.target) != null && a.isContentEditable || (t.key === "a" || t.key === "A" ? (t.preventDefault(), this.approve()) : (t.key === d.ESCAPE || t.key === "r" || t.key === "R") && (t.preventDefault(), this.reject()));
     });
   }
   approve() {
@@ -5182,47 +4833,47 @@ class Nt extends A {
     }));
   }
 }
-const Ft = {
-  "ui-tabs": ot,
-  "ui-combobox": G,
-  "ui-dialog": lt,
-  "ui-select": J,
-  "ui-accordion": ht,
-  "ui-popover": dt,
-  "ui-tooltip": ct,
-  "ui-command": pt,
-  "ui-sheet": ft,
-  "ui-slider": Q,
-  "ui-dropdown": gt,
-  "ui-toaster": _t,
-  "ui-data-table": vt,
-  "ui-calendar": X,
-  "ui-date-picker": Z,
+const Tt = {
+  "ui-tabs": st,
+  "ui-combobox": U,
+  "ui-dialog": at,
+  "ui-select": Y,
+  "ui-accordion": rt,
+  "ui-popover": nt,
+  "ui-tooltip": ot,
+  "ui-command": lt,
+  "ui-sheet": ht,
+  "ui-slider": K,
+  "ui-dropdown": ut,
+  "ui-toaster": ct,
+  "ui-data-table": ft,
+  "ui-calendar": G,
+  "ui-date-picker": Q,
   "ui-data-grid": W,
-  "ui-date-range-picker": F,
-  "ui-tags-input": B,
-  "ui-segmented-control": et,
-  "ui-otp-input": it,
-  "ui-stepper": Ct,
-  "ui-resizable": Dt,
-  "ui-file-upload": Et,
-  "ui-context-menu": It,
-  "ui-navigation-menu": Tt,
-  "ui-tree-view": Mt,
-  "ui-ai-prompt-box": qt,
-  "ui-color-picker": st,
-  "ui-sparkline": Ot,
-  "ui-dock": Rt,
-  "ui-timeline": $t,
-  "ui-ai-reasoning": Pt,
-  "ui-ai-tool-call": Lt,
-  "ui-ai-approval": Nt
+  "ui-date-range-picker": L,
+  "ui-tags-input": P,
+  "ui-segmented-control": X,
+  "ui-otp-input": J,
+  "ui-stepper": _t,
+  "ui-resizable": mt,
+  "ui-file-upload": vt,
+  "ui-context-menu": yt,
+  "ui-navigation-menu": At,
+  "ui-tree-view": St,
+  "ui-ai-prompt-box": xt,
+  "ui-color-picker": Z,
+  "ui-sparkline": wt,
+  "ui-dock": kt,
+  "ui-timeline": Ct,
+  "ui-ai-reasoning": Dt,
+  "ui-ai-tool-call": Et,
+  "ui-ai-approval": It
 };
-function Bt(u = ["nnui", "ui"]) {
+function qt(c = ["nnui", "ui"]) {
   if (typeof window > "u" || !window.customElements) return;
-  const t = Array.isArray(u) ? u : [u], e = /* @__PURE__ */ new Set();
+  const t = Array.isArray(c) ? c : [c], e = /* @__PURE__ */ new Set();
   t.forEach((i) => {
-    Object.entries(Ft).forEach(([s, a]) => {
+    Object.entries(Tt).forEach(([s, a]) => {
       const r = `${i}-${s.replace(/^ui-/, "")}`;
       if (!customElements.get(r)) {
         const n = e.has(a) ? class extends a {
@@ -5232,52 +4883,52 @@ function Bt(u = ["nnui", "ui"]) {
     });
   });
 }
-typeof window < "u" && window.customElements && Bt(["nnui", "ui"]);
+typeof window < "u" && window.customElements && qt(["nnui", "ui"]);
 export {
-  A as BaseLightElement,
-  c as Keys,
-  ht as UiAccordion,
-  Nt as UiAiApproval,
-  qt as UiAiPromptBox,
-  Pt as UiAiReasoning,
-  Lt as UiAiToolCall,
-  X as UiCalendar,
-  st as UiColorPicker,
-  G as UiCombobox,
-  pt as UiCommand,
-  It as UiContextMenu,
+  m as BaseLightElement,
+  d as Keys,
+  rt as UiAccordion,
+  It as UiAiApproval,
+  xt as UiAiPromptBox,
+  Dt as UiAiReasoning,
+  Et as UiAiToolCall,
+  G as UiCalendar,
+  Z as UiColorPicker,
+  U as UiCombobox,
+  lt as UiCommand,
+  yt as UiContextMenu,
   W as UiDataGrid,
-  vt as UiDataTable,
-  Z as UiDatePicker,
-  F as UiDateRangePicker,
-  lt as UiDialog,
-  Rt as UiDock,
-  gt as UiDropdown,
-  Et as UiFileUpload,
-  Tt as UiNavigationMenu,
-  it as UiOtpInput,
-  dt as UiPopover,
-  Dt as UiResizable,
-  et as UiSegmentedControl,
-  J as UiSelect,
-  ft as UiSheet,
-  Q as UiSlider,
-  Ot as UiSparkline,
-  Ct as UiStepper,
-  ot as UiTabs,
-  B as UiTagsInput,
-  $t as UiTimeline,
-  _t as UiToaster,
-  ct as UiTooltip,
-  Mt as UiTreeView,
-  P as applyPositionFallback,
+  ft as UiDataTable,
+  Q as UiDatePicker,
+  L as UiDateRangePicker,
+  at as UiDialog,
+  kt as UiDock,
+  ut as UiDropdown,
+  vt as UiFileUpload,
+  At as UiNavigationMenu,
+  J as UiOtpInput,
+  nt as UiPopover,
+  mt as UiResizable,
+  X as UiSegmentedControl,
+  Y as UiSelect,
+  ht as UiSheet,
+  K as UiSlider,
+  wt as UiSparkline,
+  _t as UiStepper,
+  st as UiTabs,
+  P as UiTagsInput,
+  Ct as UiTimeline,
+  ct as UiToaster,
+  ot as UiTooltip,
+  St as UiTreeView,
+  B as applyPositionFallback,
   V as applyRovingTabindex,
-  ut as attachAnchorFallback,
+  it as attachAnchorFallback,
   z as attachPersistence,
-  Ft as elements,
+  Tt as elements,
   $ as generateUniqueId,
-  x as getNextIndex,
-  Vt as isAnchorPositioningSupported,
-  Bt as register,
+  w as getNextIndex,
+  Nt as isAnchorPositioningSupported,
+  qt as register,
   I as toast
 };

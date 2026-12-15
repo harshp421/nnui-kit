@@ -46,6 +46,18 @@ export class UiDataTable extends BaseLightElement {
     this._thead = this.querySelector('thead');
     this._searchInput = this.querySelector('input[data-part="search"]');
     this._selectAllCheckbox = this.querySelector('input[data-part="select-all"]');
+
+    const paginationContainer = this.querySelector('[data-part="pagination"]');
+    if (paginationContainer && !paginationContainer.querySelector('[data-part="prev-btn"]')) {
+      paginationContainer.innerHTML = `
+        <span data-part="page-info" style="font-size:0.8rem;color:var(--ui-text-muted);"></span>
+        <div style="display:flex;gap:0.5rem;">
+          <button type="button" data-part="prev-btn" class="ui-button" data-variant="outline" data-size="sm">Previous</button>
+          <button type="button" data-part="next-btn" class="ui-button" data-variant="outline" data-size="sm">Next</button>
+        </div>
+      `;
+    }
+
     this._prevBtn = this.querySelector('[data-part="prev-btn"]');
     this._nextBtn = this.querySelector('[data-part="next-btn"]');
     this._pageInfo = this.querySelector('[data-part="pagination-info"], [data-part="page-info"]');

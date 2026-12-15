@@ -75,6 +75,18 @@ export class UiFileUpload extends BaseLightElement {
   init() {
     this.setAttributeSafe('data-ui', 'file-upload');
 
+    if (!this.querySelector('[data-part="dropzone"]') && !this.querySelector('[data-part="trigger"]')) {
+      const dropzone = document.createElement('div');
+      dropzone.setAttribute('data-part', 'dropzone');
+      dropzone.innerHTML = `
+        <div style="text-align:center;padding:1.5rem;">
+          <div style="font-weight:500;margin-bottom:0.25rem;">Drop files here or click to browse</div>
+          <div style="font-size:0.75rem;color:var(--ui-text-muted);">${this.accept || 'Any file type'}</div>
+        </div>
+      `;
+      this.prepend(dropzone);
+    }
+
     this._setupNativeInput();
     this._bindEvents();
   }

@@ -332,6 +332,10 @@ export class UiDataGrid extends BaseLightElement {
     this._updateVirtualWindow();
   }
 
+  setData(rows) {
+    return this.setRows(rows);
+  }
+
   /**
    * Set rows data
    * @param {Array<Object>} rows
