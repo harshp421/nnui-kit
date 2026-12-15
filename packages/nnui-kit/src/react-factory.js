@@ -1,4 +1,5 @@
 import React, { forwardRef, useEffect, useRef, useImperativeHandle } from 'react';
+export { createPart } from './tier0.js';
 
 /**
  * Lightweight React custom-element bridge with zero dependency on the full Tier 2 barrel.
