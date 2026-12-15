@@ -172,7 +172,7 @@ async function handleInit(cwd, options = {}) {
   fs.mkdirSync(utilsDir, { recursive: true });
 
   // Write utils
-  for (const utilFile of ['base-element.js', 'a11y.js', 'anchor-fallback.js']) {
+  for (const utilFile of ['base-element.js', 'a11y.js', 'anchor-fallback.js', 'persistence.js']) {
     if (reg.common[utilFile]) {
       const utilPath = path.join(utilsDir, utilFile);
       fs.writeFileSync(utilPath, reg.common[utilFile], 'utf-8');
@@ -277,7 +277,111 @@ function getCompoundParts(name) {
 }
 
 // Generate React 18/19 Compound Component (Shadcn style)
-function generateReactComponent(name, comp) {
+const REACT_EVENT_MAPS = {
+  tabs: { onChange: 'change' },
+  combobox: { onChange: 'change' },
+  dialog: { onOpen: 'open', onClose: 'close' },
+  select: { onChange: 'change', onInput: 'input' },
+  accordion: { onChange: 'change' },
+  popover: { onToggle: 'toggle' },
+  command: { onChange: 'change', onSelect: 'select', onOpen: 'open', onClose: 'close' },
+  sheet: { onOpen: 'open', onClose: 'close' },
+  slider: { onChange: 'change', onInput: 'input' },
+  dropdown: { onSelect: 'select' },
+  'data-table': { onSort: 'sort', onSearch: 'search', onPageChange: 'page-change' },
+  calendar: { onChange: 'change' },
+  'date-picker': { onChange: 'change' },
+  'date-range-picker': { onChange: 'change' },
+  'tags-input': { onChange: 'change' },
+  'segmented-control': { onChange: 'change' },
+  'otp-input': { onChange: 'change', onComplete: 'complete' },
+  stepper: { onChange: 'change' },
+  'file-upload': { onChange: 'change' },
+  'context-menu': { onSelect: 'select' },
+  'tree-view': { onSelect: 'select' },
+  'ai-prompt-box': { onSubmit: 'submit', onStop: 'stop' },
+  'color-picker': { onChange: 'change', onInput: 'input' },
+  dock: { onSelect: 'select' },
+  'ai-reasoning': { onToggle: 'toggle' },
+  'ai-tool-call': { onRetry: 'retry' },
+  'ai-approval': { onApprove: 'approve', onReject: 'reject' },
+};
+
+const REACT_COMPOUND_SPECS = {
+  tabs: [
+    ['List', 'tablist', 'div'],
+    ['Tab', 'tab', 'button'],
+    ['Trigger', 'tab', 'button'],
+    ['Panel', 'tabpanel', 'div'],
+    ['Content', 'tabpanel', 'div'],
+  ],
+  combobox: [
+    ['Input', 'input', 'input'],
+    ['List', 'listbox', 'ul'],
+    ['Item', 'option', 'li'],
+    ['Option', 'option', 'li'],
+  ],
+  dialog: [
+    ['Trigger', 'trigger', 'button'],
+    ['Header', 'header', 'div'],
+    ['Footer', 'footer', 'div'],
+    ['Close', 'dialog-close', 'button'],
+    ['Title', 'title', 'h2'],
+    ['Description', 'description', 'p'],
+  ],
+  select: [
+    ['Trigger', 'trigger', 'button'],
+    ['Value', 'value', 'span'],
+    ['List', 'listbox', 'ul'],
+    ['Content', 'listbox', 'ul'],
+    ['Item', 'option', 'li'],
+    ['Option', 'option', 'li'],
+  ],
+  accordion: [
+    ['Item', 'item', 'div'],
+    ['Trigger', 'trigger', 'button'],
+    ['Header', 'trigger', 'button'],
+    ['Content', 'content', 'div'],
+    ['Panel', 'content', 'div'],
+  ],
+  popover: [
+    ['Trigger', 'trigger', 'button'],
+    ['Content', 'popover', 'div'],
+    ['Close', 'close', 'button'],
+  ],
+  tooltip: [
+    ['Trigger', 'trigger', 'span'],
+    ['Content', 'content', 'div'],
+  ],
+  command: [
+    ['Input', 'input', 'input'],
+    ['List', 'list', 'ul'],
+    ['Group', 'group', 'div'],
+    ['Item', 'item', 'li'],
+  ],
+  sheet: [
+    ['Trigger', 'trigger', 'button'],
+    ['Content', 'dialog', 'dialog'],
+    ['Header', 'header', 'div'],
+    ['Title', 'title', 'h3'],
+    ['Footer', 'footer', 'div'],
+    ['Close', 'close', 'button'],
+  ],
+  slider: [
+    ['Track', 'track', 'div'],
+    ['Range', 'range', 'div'],
+    ['Thumb', 'thumb', 'div'],
+    ['Value', 'value', 'span'],
+  ],
+  dropdown: [
+    ['Trigger', 'trigger', 'button'],
+    ['Menu', 'menu', 'ul'],
+    ['Content', 'menu', 'ul'],
+    ['Item', 'item', 'li'],
+  ],
+};
+
+function generateReactComponent(name, comp, isTs) {
   const pascal = toPascalCase(name);
   const cssImport = comp.cssContent ? `import './${name}.css';\n` : '';
 
@@ -291,24 +395,62 @@ export default ${pascal};
   }
 
   if (name === 'toast') {
-    return `${cssImport}import { Toaster, toast } from 'nnuikit/react';
+    return `${cssImport}import { toast } from './ui-toast.js';
+import { createReactComponent } from 'nnuikit/react-factory';
 
-export { Toaster, toast };
+export const Toaster = createReactComponent('ui-toaster', 'Toaster');
+export { toast };
 export default Toaster;
 `;
   }
 
-  const compounds = getCompoundParts(name);
-  let compoundExports = '';
-  if (compounds.length > 0) {
-    compoundExports = compounds.map((c) => `export const ${pascal}${c} = ${pascal}.${c};`).join('\n') + '\n';
+  const eventMap = REACT_EVENT_MAPS[name] || {};
+  const eventMapArg = Object.keys(eventMap).length > 0 ? `, ${JSON.stringify(eventMap)}` : '';
+  const specs = REACT_COMPOUND_SPECS[name] || [];
+  const needPart = specs.length > 0;
+  const needReactImport = name === 'dialog';
+
+  const lines = [
+    cssImport.trimEnd(),
+    `import './ui-${name}.js';`,
+    needReactImport ? `import React, { forwardRef } from 'react';` : '',
+    `import { createReactComponent${needPart ? ', createPart' : ''} } from 'nnuikit/react-factory';`,
+    '',
+    `const Base${pascal} = createReactComponent('ui-${name}', '${pascal}'${eventMapArg});`,
+  ].filter((l) => l !== '');
+
+  if (specs.length > 0 || name === 'dialog') {
+    const partEntries = specs.map(([prop, part, tag]) => `  ${prop}: createPart('${part}', '${tag}', '${pascal}.${prop}'),`);
+    if (name === 'dialog') {
+      const refType = isTs ? '<HTMLDialogElement, React.DialogHTMLAttributes<HTMLDialogElement>>' : '';
+      const propsType = isTs ? '({ as: Tag = \'dialog\', className, children, ...props }: any, ref: any)' : '({ as: Tag = \'dialog\', className, children, ...props }, ref)';
+      lines.push(
+        `const DialogContent = forwardRef${refType}(function DialogContent${propsType} {`,
+        `  return React.createElement(Tag, { ref, 'data-ui': 'dialog', className, ...props }, children);`,
+        `});`,
+        `export const ${pascal} = Object.assign(Base${pascal}, {`,
+        `  Root: Base${pascal},`,
+        `  Content: DialogContent,`,
+        ...partEntries,
+        `});`
+      );
+    } else {
+      lines.push(
+        `export const ${pascal} = Object.assign(Base${pascal}, {`,
+        `  Root: Base${pascal},`,
+        ...partEntries,
+        `});`
+      );
+    }
+    for (const [prop] of specs) {
+      lines.push(`export const ${pascal}${prop} = ${pascal}.${prop};`);
+    }
+  } else {
+    lines.push(`export const ${pascal} = Object.assign(Base${pascal}, { Root: Base${pascal} });`);
   }
 
-  return `${cssImport}import { ${pascal} } from 'nnuikit/react';
-
-export { ${pascal} };
-${compoundExports}export default ${pascal};
-`;
+  lines.push(`export default ${pascal};`, '');
+  return lines.join('\n');
 }
 
 function generateVueComponent(name, comp, isTs) {
@@ -586,55 +728,12 @@ async function handleAdd(componentNames, options, cwd) {
       ? 'src/components/ui'
       : 'components/ui');
     const targetDir = options.path ? path.resolve(cwd, options.path) : path.join(cwd, defaultReactDir);
+    const utilsDir = path.join(targetDir, 'utils');
     const ext = options.ts ? 'tsx' : 'jsx';
 
     fs.mkdirSync(targetDir, { recursive: true });
-
-    for (const name of namesToInstall) {
-      const comp = reg.components[name.toLowerCase()];
-      if (!comp) {
-        console.warn(`  \x1b[33m⚠\x1b[0m Component "\x1b[1m${name}\x1b[0m" not found in registry. Skipping.`);
-        continue;
-      }
-
-      if (comp.cssContent) {
-        const cssPath = path.join(targetDir, `${comp.name}.css`);
-        if (!fs.existsSync(cssPath) || options.overwrite) {
-          fs.writeFileSync(cssPath, comp.cssContent, 'utf-8');
-        }
-      }
-
-      const destPath = path.join(targetDir, `${comp.name}.${ext}`);
-      if (fs.existsSync(destPath) && !options.overwrite) {
-        console.log(`  \x1b[90m• ${path.relative(cwd, destPath)} already exists (use --overwrite to replace)\x1b[0m`);
-      } else {
-        const reactCode = generateReactComponent(comp.name, comp);
-        fs.writeFileSync(destPath, reactCode, 'utf-8');
-        console.log(`  \x1b[32m✓\x1b[0m Created React component ${comp.title} \x1b[90m(${path.relative(cwd, destPath)})\x1b[0m`);
-        installedCount++;
-      }
-    }
-
-    console.log(`\n\x1b[32mDone!\x1b[0m Added ${installedCount} React component(s) to ${path.relative(cwd, targetDir)}/`);
-    console.log('Import your components into your React 18/19 app:\n');
-    console.log(`  \x1b[36mimport { ${toPascalCase(namesToInstall[0])} } from './${path.relative(cwd, path.join(targetDir, namesToInstall[0]))}';\x1b[0m\n`);
-    return;
-  }
-
-  // -------------------------------------------------------------
-  // TARGET 1B: VUE 3 & SVELTE 5 (--vue / --svelte or auto-detected)
-  // -------------------------------------------------------------
-  const isVueTarget = (options.vue || config.framework === 'vue') && !options.html && !options.rails;
-  const isSvelteTarget = (options.svelte || config.framework === 'svelte') && !options.html && !options.rails;
-  if (isVueTarget || isSvelteTarget) {
-    const fwLabel = isVueTarget ? 'Vue 3' : 'Svelte 5';
-    const fwExt = isVueTarget ? 'vue' : 'svelte';
-    const targetDir = options.path ? path.resolve(cwd, options.path) : path.join(cwd, config.componentsDir);
-    const utilsDir = path.join(cwd, config.utilsDir);
-
-    fs.mkdirSync(targetDir, { recursive: true });
     fs.mkdirSync(utilsDir, { recursive: true });
-    for (const utilFile of ['base-element.js', 'a11y.js', 'anchor-fallback.js']) {
+    for (const utilFile of ['base-element.js', 'a11y.js', 'anchor-fallback.js', 'persistence.js']) {
       const utilPath = path.join(utilsDir, utilFile);
       if (!fs.existsSync(utilPath) && reg.common[utilFile]) {
         fs.writeFileSync(utilPath, reg.common[utilFile], 'utf-8');
@@ -664,6 +763,84 @@ async function handleAdd(componentNames, options, cwd) {
           if (!fs.existsSync(jsDest) || options.overwrite) {
             let code = file.content.replace(/['"]\.\.\/\.\.\/utils\/(.*?)['"]/g, `'../utils/$1'`);
             fs.writeFileSync(jsDest, code, 'utf-8');
+            if (options.ts && file.name.endsWith('.js')) {
+              const dtsDest = jsDest.replace(/\.js$/, '.d.ts');
+              const dtsContent = comp.name === 'toast'
+                ? 'export declare const toast: any;\nexport {};\n'
+                : 'export {};\n';
+              fs.writeFileSync(dtsDest, dtsContent, 'utf-8');
+            }
+          }
+        }
+      }
+
+      const destPath = path.join(compFolder, `${comp.name}.${ext}`);
+      if (fs.existsSync(destPath) && !options.overwrite) {
+        console.log(`  \x1b[90m• ${path.relative(cwd, destPath)} already exists (use --overwrite to replace)\x1b[0m`);
+      } else {
+        const reactCode = generateReactComponent(comp.name, comp, options.ts);
+        fs.writeFileSync(destPath, reactCode, 'utf-8');
+        console.log(`  \x1b[32m✓\x1b[0m Created React component ${comp.title} \x1b[90m(${path.relative(cwd, destPath)})\x1b[0m`);
+        installedCount++;
+      }
+    }
+
+    console.log(`\n\x1b[32mDone!\x1b[0m Added ${installedCount} React component(s) to ${path.relative(cwd, targetDir)}/`);
+    console.log('Import your components into your React 18/19 app:\n');
+    console.log(`  \x1b[36mimport { ${toPascalCase(namesToInstall[0])} } from './${path.relative(cwd, path.join(targetDir, namesToInstall[0], namesToInstall[0]))}';\x1b[0m\n`);
+    return;
+  }
+
+  // -------------------------------------------------------------
+  // TARGET 1B: VUE 3 & SVELTE 5 (--vue / --svelte or auto-detected)
+  // -------------------------------------------------------------
+  const isVueTarget = (options.vue || config.framework === 'vue') && !options.html && !options.rails;
+  const isSvelteTarget = (options.svelte || config.framework === 'svelte') && !options.html && !options.rails;
+  if (isVueTarget || isSvelteTarget) {
+    const fwLabel = isVueTarget ? 'Vue 3' : 'Svelte 5';
+    const fwExt = isVueTarget ? 'vue' : 'svelte';
+    const targetDir = options.path ? path.resolve(cwd, options.path) : path.join(cwd, config.componentsDir);
+    const utilsDir = path.join(cwd, config.utilsDir);
+
+    fs.mkdirSync(targetDir, { recursive: true });
+    fs.mkdirSync(utilsDir, { recursive: true });
+    for (const utilFile of ['base-element.js', 'a11y.js', 'anchor-fallback.js', 'persistence.js']) {
+      const utilPath = path.join(utilsDir, utilFile);
+      if (!fs.existsSync(utilPath) && reg.common[utilFile]) {
+        fs.writeFileSync(utilPath, reg.common[utilFile], 'utf-8');
+      }
+    }
+
+    for (const name of namesToInstall) {
+      const comp = reg.components[name.toLowerCase()];
+      if (!comp) {
+        console.warn(`  \x1b[33m⚠\x1b[0m Component "\x1b[1m${name}\x1b[0m" not found in registry. Skipping.`);
+        continue;
+      }
+
+      const compFolder = path.join(targetDir, comp.name);
+      fs.mkdirSync(compFolder, { recursive: true });
+
+      if (comp.cssContent) {
+        const cssPath = path.join(compFolder, `${comp.name}.css`);
+        if (!fs.existsSync(cssPath) || options.overwrite) {
+          fs.writeFileSync(cssPath, comp.cssContent, 'utf-8');
+        }
+      }
+
+      if (comp.tier === 2) {
+        for (const file of comp.files) {
+          const jsDest = path.join(compFolder, file.name);
+          if (!fs.existsSync(jsDest) || options.overwrite) {
+            let code = file.content.replace(/['"]\.\.\/\.\.\/utils\/(.*?)['"]/g, `'../utils/$1'`);
+            fs.writeFileSync(jsDest, code, 'utf-8');
+            if (options.ts && file.name.endsWith('.js')) {
+              const dtsDest = jsDest.replace(/\.js$/, '.d.ts');
+              const dtsContent = comp.name === 'toast'
+                ? 'export declare const toast: any;\nexport {};\n'
+                : 'export {};\n';
+              fs.writeFileSync(dtsDest, dtsContent, 'utf-8');
+            }
           }
         }
       }
@@ -695,7 +872,7 @@ async function handleAdd(componentNames, options, cwd) {
     const utilsDir = path.join(cwd, config.utilsDir);
 
     fs.mkdirSync(utilsDir, { recursive: true });
-    for (const utilFile of ['base-element.js', 'a11y.js', 'anchor-fallback.js']) {
+    for (const utilFile of ['base-element.js', 'a11y.js', 'anchor-fallback.js', 'persistence.js']) {
       const utilPath = path.join(utilsDir, utilFile);
       if (!fs.existsSync(utilPath) && reg.common[utilFile]) {
         fs.writeFileSync(utilPath, reg.common[utilFile], 'utf-8');
@@ -751,7 +928,7 @@ async function handleAdd(componentNames, options, cwd) {
     fs.mkdirSync(utilsDir, { recursive: true });
 
     // Write utils for Rails asset pipeline
-    for (const utilFile of ['base-element.js', 'a11y.js', 'anchor-fallback.js']) {
+    for (const utilFile of ['base-element.js', 'a11y.js', 'anchor-fallback.js', 'persistence.js']) {
       const utilPath = path.join(utilsDir, utilFile);
       if (!fs.existsSync(utilPath) && reg.common[utilFile]) {
         fs.writeFileSync(utilPath, reg.common[utilFile], 'utf-8');
@@ -813,7 +990,7 @@ async function handleAdd(componentNames, options, cwd) {
   const utilsDir = path.join(cwd, config.utilsDir);
 
   fs.mkdirSync(utilsDir, { recursive: true });
-  for (const utilFile of ['base-element.js', 'a11y.js', 'anchor-fallback.js']) {
+  for (const utilFile of ['base-element.js', 'a11y.js', 'anchor-fallback.js', 'persistence.js']) {
     const utilPath = path.join(utilsDir, utilFile);
     if (!fs.existsSync(utilPath) && reg.common[utilFile]) {
       fs.writeFileSync(utilPath, reg.common[utilFile], 'utf-8');

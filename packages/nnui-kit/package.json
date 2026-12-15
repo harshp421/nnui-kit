@@ -37,6 +37,10 @@
       "require": "./dist/react.cjs",
       "default": "./dist/react.js"
     },
+    "./react-factory": {
+      "types": "./src/types/react-factory.d.ts",
+      "default": "./src/react-factory.js"
+    },
     "./react/*": {
       "types": "./src/components/*/react.d.ts",
       "default": "./src/components/*/react.js"
@@ -140,17 +144,16 @@
     "LICENSE"
   ],
   "scripts": {
-    "dev": "vite build --config vite.lib.config.js --watch",
-    "dev:docs": "cd ../../apps/docs && npm run dev",
-    "build:vscode": "node scripts/build-vscode-data.js",
-    "build:lib": "node scripts/build-vscode-data.js && vite build --config vite.lib.config.js",
-    "build:registry": "node scripts/build-registry.js",
-    "build": "node scripts/build-registry.js && node scripts/build-vscode-data.js && vite build --config vite.lib.config.js",
+    "dev": "node init && vite build --config vite.lib.config.js --watch",
+    "dev:docs": "node init && cd ../../apps/docs && npm run dev",
+    "build:vscode": "node init && node scripts/build-vscode-data.js",
+    "build:lib": "node init && node scripts/build-vscode-data.js && vite build --config vite.lib.config.js",
+    "build:registry": "node init && node scripts/build-registry.js",
+    "build": "node init && node scripts/build-registry.js && node scripts/build-vscode-data.js && vite build --config vite.lib.config.js",
     "prepublishOnly": "npm run build",
     "pack:check": "npm pack --dry-run --ignore-scripts",
     "pack": "npm pack",
     "test": "node tests/run-all.js",
-
     "publish:pkg": "npm publish",
     "deploy": "npm publish"
   },

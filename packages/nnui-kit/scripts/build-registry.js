@@ -66,6 +66,7 @@ const TIER_0_COMPONENTS = [
 const baseElementContent = fs.readFileSync(path.join(rootDir, 'src/utils/base-element.js'), 'utf-8');
 const a11yContent = fs.readFileSync(path.join(rootDir, 'src/utils/a11y.js'), 'utf-8');
 const anchorFallbackContent = fs.readFileSync(path.join(rootDir, 'src/utils/anchor-fallback.js'), 'utf-8');
+const persistenceContent = fs.readFileSync(path.join(rootDir, 'src/utils/persistence.js'), 'utf-8');
 const tokensCss = fs.readFileSync(path.join(rootDir, 'src/styles/tokens.css'), 'utf-8');
 const themeCss = fs.readFileSync(path.join(rootDir, 'src/styles/theme.css'), 'utf-8');
 const baseCss = fs.readFileSync(path.join(rootDir, 'src/styles/base.css'), 'utf-8');
@@ -81,6 +82,7 @@ const registry = {
     'base-element.js': baseElementContent,
     'a11y.js': a11yContent,
     'anchor-fallback.js': anchorFallbackContent,
+    'persistence.js': persistenceContent,
     'tokens.css': tokensCss,
     'theme.css': themeCss,
     'base.css': baseCss,
@@ -121,9 +123,16 @@ const TIER_0_CSS_MAP = {
 };
 
 // Add Tier 2 Micro-Enhancers
+const toPascal = (s) => s.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join('');
 for (const comp of TIER_2_COMPONENTS) {
   const filePath = path.join(rootDir, comp.file);
-  const code = fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf-8') : '';
+  let code = fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf-8') : '';
+  if (code && !code.includes('customElements.define')) {
+    const tag = comp.name === 'toast' ? 'ui-toaster' : `ui-${comp.name}`;
+    const nnuiTag = comp.name === 'toast' ? 'nnui-toaster' : `nnui-${comp.name}`;
+    const cls = comp.name === 'toast' ? 'UiToaster' : `Ui${toPascal(comp.name)}`;
+    code += `\nif (typeof customElements !== 'undefined') {\n  if (!customElements.get('${tag}')) customElements.define('${tag}', ${cls});\n  if (!customElements.get('${nnuiTag}')) customElements.define('${nnuiTag}', class extends ${cls} {});\n}\n`;
+  }
   const cssFilePath = path.join(rootDir, `src/styles/components/${comp.name}.css`);
   const cssContent = fs.existsSync(cssFilePath) ? fs.readFileSync(cssFilePath, 'utf-8') : '';
 
